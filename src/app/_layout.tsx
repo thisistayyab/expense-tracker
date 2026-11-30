@@ -4,6 +4,7 @@ import { SQLiteProvider, useSQLiteContext } from "expo-sqlite";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AlertHost } from "../components/ui";
@@ -210,21 +211,25 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ErrorBoundary>
-          <Suspense fallback={null}>
-            <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase}>
-              <ThemeGate>
-                <OnboardingProvider>
-                  <AppLockProvider>
-                    <AppShell fontsReady={fontsLoaded || Boolean(fontError)} />
-                  </AppLockProvider>
-                </OnboardingProvider>
-              </ThemeGate>
-            </SQLiteProvider>
-          </Suspense>
-        </ErrorBoundary>
-      </SafeAreaProvider>
+      {/* Sheets are native Modals, and on Android nothing resizes when the IME
+       * appears. The provider is what lets them follow the keyboard at all. */}
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <ErrorBoundary>
+            <Suspense fallback={null}>
+              <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase}>
+                <ThemeGate>
+                  <OnboardingProvider>
+                    <AppLockProvider>
+                      <AppShell fontsReady={fontsLoaded || Boolean(fontError)} />
+                    </AppLockProvider>
+                  </OnboardingProvider>
+                </ThemeGate>
+              </SQLiteProvider>
+            </Suspense>
+          </ErrorBoundary>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -1,8 +1,6 @@
 import { BlurView } from "expo-blur";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -24,10 +22,15 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+import {
+  useGenericKeyboardHandler,
+  useReanimatedKeyboardAnimation,
+} from "react-native-keyboard-controller";
 import Animated, {
   Extrapolation,
   interpolate,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -64,8 +67,6 @@ type SheetStage =
   | "closingInteractive"
   | "nativeDismissing";
 
-const InsideNativeModalContext = createContext(false);
-
 /**
  * Interactive iOS frosted-glass bottom sheet with blur scrim, rubber-banding
  * swipe-to-dismiss handle, and synchronized keyboard lift.
@@ -86,8 +87,6 @@ export function Sheet({
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const insideNativeModal = useContext(InsideNativeModalContext);
-  const handleKeyboardInJs = Platform.OS !== "android" || (embedded && !insideNativeModal);
   const { height: windowHeight } = useWindowDimensions();
   const initialOffset = Math.min(windowHeight, 640);
 
@@ -105,7 +104,6 @@ export function Sheet({
   }
 
   const closedNotifiedRef = useRef(false);
-  const keyboardLiftTargetRef = useRef(0);
   const isMountedRef = useRef(true);
   const animatedStageRef = useRef<SheetStage>("closed");
   const onCloseRef = useRef(onClose);
@@ -128,14 +126,51 @@ export function Sheet({
 
   const progress = useSharedValue(visible && reduceMotion ? 1 : 0);
   const dragY = useSharedValue(0);
+  const handleActive = useSharedValue(0);
+  const willDismiss = useSharedValue(false);
+
+  // Keyboard position comes from `react-native-keyboard-controller`, not the
+  // `Keyboard` module: Android is edge-to-edge, so nothing resizes when the IME
+  // appears, and inside a native Modal the `Keyboard` events never reach JS.
+  // The library reads the IME insets of whichever window holds the field — a
+  // Modal's own window included — and reports every frame of the movement.
+  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+  // Applied lift, in the same sign as `keyboardHeight` (0 → minus keyboard).
   const keyboardLift = useSharedValue(0);
   // Settled keyboard height, written without animation. It only feeds the height
   // budget, so it changes the card's bounds once per keyboard state instead of
   // on every frame — re-laying out the blur and the ScrollView 60 times a second
   // is what made the sheet blink while typing.
   const keyboardBudget = useSharedValue(0);
-  const handleActive = useSharedValue(0);
-  const willDismiss = useSharedValue(false);
+
+  useAnimatedReaction(
+    () => keyboardHeight.value,
+    (height, previous) => {
+      if (height === previous) return;
+      // Android reports every frame, so the card can follow the keyboard
+      // directly. iOS only reports the destination, so ease over the keyboard's
+      // own duration instead of teleporting the sheet.
+      keyboardLift.value =
+        Platform.OS === "ios"
+          ? withTiming(height, { duration: reduceMotion ? 0 : 250 })
+          : height;
+    },
+    [reduceMotion],
+  );
+
+  useGenericKeyboardHandler(
+    {
+      onStart: (event) => {
+        "worklet";
+        keyboardBudget.value = Math.abs(event.height);
+      },
+      onEnd: (event) => {
+        "worklet";
+        keyboardBudget.value = Math.abs(event.height);
+      },
+    },
+    [],
+  );
 
   const notifyClosedOnce = useCallback(() => {
     if (!isMountedRef.current || closedNotifiedRef.current) return;
@@ -231,70 +266,16 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [finishNativeDismiss, stage, visible]);
 
+  // Keyboard handlers only run on transitions, but a sheet can open while the
+  // keyboard is already up (tapping the currency row of a debt while an amount
+  // field is focused). Seed both values from the keyboard's current position so
+  // the new sheet never renders underneath it.
   useEffect(() => {
-    // Non-embedded Android Modals (and embedded overlays inside them) resize
-    // natively via SOFT_INPUT_ADJUST_RESIZE; adding a JS lift on top
-    // double-offsets the sheet above the viewport.
-    if (!handleKeyboardInJs) {
-      keyboardLiftTargetRef.current = 0;
-      keyboardBudget.set(0);
-      keyboardLift.set(0);
-      return undefined;
-    }
-
-    const applyKeyboardHeight = (height: number, duration: number) => {
-      const target = Math.max(0, Math.round(height));
-      // iOS re-posts the keyboard frame while typing (the autocorrect bar grows
-      // and shrinks). Restarting the animation for an unchanged height made the
-      // sheet stutter on every keystroke, so only react to a real change.
-      if (Math.abs(target - keyboardLiftTargetRef.current) < 2) return;
-      keyboardLiftTargetRef.current = target;
-      keyboardBudget.set(target);
-      keyboardLift.set(
-        reduceMotion ? target : withTiming(target, { duration: duration || 250 }),
-      );
-    };
-
-    if (Platform.OS === "ios") {
-      // `keyboardWillChangeFrame` also catches the keyboard resizing after it is
-      // already up (suggestion bar, smaller keyboard, hardware keyboard).
-      const frameSub = Keyboard.addListener("keyboardWillChangeFrame", (event) => {
-        applyKeyboardHeight(event.endCoordinates.height, event.duration);
-      });
-      const hideSub = Keyboard.addListener("keyboardWillHide", (event) => {
-        applyKeyboardHeight(0, event.duration || 220);
-      });
-      return () => {
-        frameSub.remove();
-        hideSub.remove();
-      };
-    }
-
-    const showSub = Keyboard.addListener("keyboardDidShow", (event) => {
-      applyKeyboardHeight(event.endCoordinates.height, event.duration);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", (event) => {
-      applyKeyboardHeight(0, event.duration || 220);
-    });
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, [handleKeyboardInJs, keyboardBudget, keyboardLift, reduceMotion]);
-
-  // A sheet can open while the keyboard is already up (tapping the account row
-  // while the amount field is focused). Keyboard events only fire on transitions,
-  // so without this the new sheet renders underneath the keyboard.
-  useEffect(() => {
-    if (stage !== "open" || !handleKeyboardInJs) return;
-    const metrics = Keyboard.metrics();
-    const target =
-      Keyboard.isVisible() && metrics ? Math.max(0, Math.round(metrics.height)) : 0;
-    keyboardLiftTargetRef.current = target;
+    if (stage !== "open") return;
+    const target = Math.abs(keyboardHeight.value);
+    keyboardLift.set(-target);
     keyboardBudget.set(target);
-    keyboardLift.set(target);
-  }, [handleKeyboardInJs, keyboardBudget, keyboardLift, stage]);
+  }, [keyboardBudget, keyboardHeight, keyboardLift, stage]);
 
   // RNGH forbids binding the same Gesture instance to multiple GestureDetectors.
   // Keep both builders direct inside useMemo so React Compiler sees the worklets
@@ -382,7 +363,7 @@ export function Sheet({
     return {
       maxHeight: availableHeight,
       paddingBottom: keyboardBudget.value > 0 ? 14 : restPaddingBottom,
-      transform: [{ translateY: entranceY + dragY.value - keyboardLift.value }],
+      transform: [{ translateY: entranceY + dragY.value + keyboardLift.value }],
     };
   }, [initialOffset, insets.top, maxHeightRatio, restPaddingBottom, windowHeight]);
 
@@ -552,15 +533,7 @@ export function Sheet({
       onDismiss={finishNativeDismiss}
       onRequestClose={dismissible ? dismissInteractive : () => {}}
     >
-      <GestureHandlerRootView style={styles.flexOne}>
-        {Platform.OS === "android" ? (
-          <InsideNativeModalContext.Provider value={true}>
-            {overlay}
-          </InsideNativeModalContext.Provider>
-        ) : (
-          overlay
-        )}
-      </GestureHandlerRootView>
+      <GestureHandlerRootView style={styles.flexOne}>{overlay}</GestureHandlerRootView>
     </Modal>
   );
 }
