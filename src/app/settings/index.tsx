@@ -12,6 +12,7 @@ import { getCountry } from "../../constants/countries";
 import { currencyLabel, getCurrency } from "../../constants/currencies";
 import { listAccounts } from "../../lib/db/repos/accounts";
 import { listCategories } from "../../lib/db/repos/categories";
+import { listDebts } from "../../lib/db/repos/debts";
 import { listRecurringRules } from "../../lib/db/repos/recurring";
 import { getAllSettings, SETTING_KEYS } from "../../lib/db/repos/settings";
 import type { Db } from "../../lib/db/types";
@@ -25,6 +26,7 @@ type Snapshot = {
   appLock: boolean;
   accounts: number;
   categories: number;
+  debts: number;
   recurring: number;
 };
 
@@ -35,6 +37,7 @@ const EMPTY: Snapshot = {
   appLock: false,
   accounts: 0,
   categories: 0,
+  debts: 0,
   recurring: 0,
 };
 
@@ -46,10 +49,11 @@ export default function SettingsScreen() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const load = useCallback(async () => {
-    const [settings, accounts, categories, recurring] = await Promise.all([
+    const [settings, accounts, categories, debts, recurring] = await Promise.all([
       getAllSettings(db),
       listAccounts(db, { includeArchived: true }),
       listCategories(db, { includeArchived: true }),
+      listDebts(db),
       listRecurringRules(db, { includeInactive: true }),
     ]);
     setData({
@@ -59,6 +63,7 @@ export default function SettingsScreen() {
       appLock: settings[SETTING_KEYS.appLock] === "1",
       accounts: accounts.length,
       categories: categories.length,
+      debts: debts.length,
       recurring: recurring.length,
     });
   }, [db]);
@@ -133,6 +138,14 @@ export default function SettingsScreen() {
               tone="sky"
               showDivider
               onPress={() => router.push("/settings/accounts")}
+            />
+            <SettingsRow
+              label="Debts"
+              value={String(data.debts)}
+              icon="debts"
+              tone="slate"
+              showDivider
+              onPress={() => router.push("/debts")}
             />
             <SettingsRow
               label="Recurring"

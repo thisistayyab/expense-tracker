@@ -47,6 +47,7 @@ type Preview = {
 
 const TABLE_LABELS: Record<BackupTable, string> = {
   accounts: "Accounts",
+  debts: "Debts",
   categories: "Categories",
   recurring_rules: "Recurring rules",
   transactions: "Transactions",

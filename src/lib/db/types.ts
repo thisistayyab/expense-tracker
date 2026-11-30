@@ -21,6 +21,13 @@ export type TransactionType = "expense" | "income" | "transfer";
 export type CategoryKind = "expense" | "income";
 export type BudgetPeriod = "weekly" | "monthly" | "yearly";
 export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
+export type DebtType =
+  | "credit_card"
+  | "personal_loan"
+  | "auto_loan"
+  | "student_loan"
+  | "mortgage"
+  | "other";
 
 export type Account = {
   id: string;
@@ -65,6 +72,25 @@ export type Transaction = {
   occurredAt: string;
   localDate: string;
   recurringId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Debt = {
+  id: string;
+  name: string;
+  type: DebtType;
+  currency: string;
+  /** Outstanding amount right now; 0 means paid off. Never negative. */
+  balanceMinor: number;
+  /** Starting amount, used only to show payoff progress. */
+  originalMinor: number | null;
+  /** Annual percentage rate in basis points: 19.99% = 1999. */
+  aprBps: number | null;
+  minimumPaymentMinor: number | null;
+  /** Day of the month the payment is due, 1–31. */
+  dueDay: number | null;
+  note: string | null;
   createdAt: string;
   updatedAt: string;
 };

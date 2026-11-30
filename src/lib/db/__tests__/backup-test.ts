@@ -8,6 +8,7 @@ import { LATEST_SCHEMA_VERSION } from "../migrate";
 import { listAccounts } from "../repos/accounts";
 import { dumpDatabase, resetAllData, restoreDatabase } from "../repos/backup";
 import { listCategories } from "../repos/categories";
+import { createDebt, getDebtSummary } from "../repos/debts";
 import { createRecurringRule } from "../repos/recurring";
 import { getAllSettings, SETTING_KEYS } from "../repos/settings";
 import {
@@ -55,6 +56,16 @@ async function seedMovements(db: Db): Promise<void> {
     occurredAt: "2026-11-10T12:00:00.000Z",
     localDate: "2026-11-10",
   });
+  await createDebt(db, {
+    name: "Visa",
+    type: "credit_card",
+    currency: "USD",
+    balanceMinor: 45_000,
+    originalMinor: 60_000,
+    aprBps: 1999,
+    minimumPaymentMinor: 2_500,
+    dueDay: 15,
+  });
   await createRecurringRule(db, {
     type: "expense",
     amountMinor: 120_000,
@@ -82,6 +93,7 @@ describe("JSON backup", () => {
     if (!validation.ok) return;
     expect(validation.counts.transactions).toBe(2);
     expect(validation.counts.recurring_rules).toBe(1);
+    expect(validation.counts.debts).toBe(1);
 
     const target = await seededDb();
     await createTransaction(target, {
@@ -108,6 +120,11 @@ describe("JSON backup", () => {
       await sumSpent(target, { currency: "USD", fromDate: "2026-11-01", toDate: "2026-11-30" }),
     ).toBe(1275);
     expect((await listTransactions(target, { limit: 1 }))[0].feeMinor).toBe(25);
+    expect(await getDebtSummary(target, "USD")).toMatchObject({
+      count: 1,
+      totalMinor: 45_000,
+      minimumMinor: 2_500,
+    });
   });
 
   test("merge keeps local rows and adds the backup's missing rows", async () => {
@@ -173,12 +190,26 @@ describe("backup validation", () => {
     if (!result.ok) return;
     expect(result.payload.tables.transactions.every((row) => row.fee_minor === 0)).toBe(true);
     expect(result.payload.tables.recurring_rules.every((row) => row.fee_minor === 0)).toBe(true);
+    expect(result.payload.tables.debts).toEqual([]);
 
     const target = await seededDb();
     await restoreDatabase(target, result.payload, "replace");
     const rows = await listTransactions(target, { limit: 10 });
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.feeMinor === 0)).toBe(true);
+  });
+
+  test("a pre-debt backup without a debts table validates as debt-free", async () => {
+    const db = await seededDb();
+    await seedMovements(db);
+    const payload = await backupOf(db);
+    payload.schemaVersion = 5;
+    delete (payload.tables as unknown as Record<string, unknown>).debts;
+
+    const result = validateBackup(payload, LATEST_SCHEMA_VERSION);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.payload.tables.debts).toEqual([]);
   });
 
   test("refuses a backup from a newer schema version", async () => {
@@ -318,6 +349,7 @@ describe("reset all data", () => {
     expect(await listCategories(db, { includeArchived: true })).toHaveLength(15);
     expect(await listAccounts(db, { includeArchived: true })).toHaveLength(1);
     expect(await db.getAllAsync("SELECT * FROM tags")).toHaveLength(0);
+    expect(await db.getAllAsync("SELECT * FROM debts")).toHaveLength(0);
 
     const settings = await getAllSettings(db);
     expect(settings[SETTING_KEYS.currency]).toBe("USD");

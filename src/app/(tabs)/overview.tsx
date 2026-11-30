@@ -24,6 +24,7 @@ import { useBudgetPlan } from "../../features/budgets/useBudgetPlan";
 import { SafeToSpendSheet } from "../../features/overview/SafeToSpendSheet";
 import { SpendBars } from "../../features/overview/SpendBars";
 import { useOverviewAnalytics } from "../../features/overview/useOverviewAnalytics";
+import { DebtSummaryCard } from "../../features/debts/DebtSummaryCard";
 import { BillsDueCard } from "../../features/recurring/BillsDueCard";
 import { listAccounts } from "../../lib/db/repos/accounts";
 import { listCategories } from "../../lib/db/repos/categories";
@@ -761,6 +762,7 @@ export default function OverviewScreen() {
               ) : null}
 
               <BillsDueCard currency={currency} />
+              <DebtSummaryCard currency={currency} />
 
               {count === 0 ? (
                 <Card style={{ marginTop: 18 }}>

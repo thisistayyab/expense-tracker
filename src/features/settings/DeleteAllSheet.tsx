@@ -82,9 +82,9 @@ export function DeleteAllSheet({
         >
           <AppIcon name="exclamation" size={20} color={theme.colors.danger} />
           <Text style={[theme.text.body, { flex: 1, color: theme.colors.textSecondary }]}>
-            This removes every transaction, budget, account, category and recurring rule on this
-            device. Your settings (country, currency, theme) stay. This cannot be undone — export a
-            backup first if you might want the data.
+            This removes every transaction, budget, account, category, debt and recurring rule on
+            this device. Your settings (country, currency, theme) stay. This cannot be undone —
+            export a backup first if you might want the data.
           </Text>
         </View>
 

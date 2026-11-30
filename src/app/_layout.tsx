@@ -112,6 +112,7 @@ function Navigation() {
         name="settings/recurring"
         options={{ ...detailOptions, title: "Recurring" }}
       />
+      <Stack.Screen name="debts" options={{ ...detailOptions, title: "Debts" }} />
       <Stack.Screen name="settings/data" options={{ ...detailOptions, title: "Data" }} />
       <Stack.Screen
         name="settings/appearance"

@@ -3,6 +3,7 @@ import { migration002 } from "./migrations/002-insight-index";
 import { migration003 } from "./migrations/003-recurring-unique";
 import { migration004 } from "./migrations/004-budget-month";
 import { migration005 } from "./migrations/005-transaction-fee";
+import { migration006 } from "./migrations/006-debts";
 import type { Db } from "./types";
 
 export type Migration = {
@@ -17,6 +18,7 @@ export const migrations: readonly Migration[] = [
   migration003,
   migration004,
   migration005,
+  migration006,
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations[migrations.length - 1].version;

@@ -1,5 +1,5 @@
 import { isCurrencyCode } from "../../constants/currencies";
-import type { BudgetPeriod, RecurringFrequency, TransactionType } from "../db/types";
+import type { BudgetPeriod, DebtType, RecurringFrequency, TransactionType } from "../db/types";
 import { isIsoDate } from "./dates";
 
 /**
@@ -13,6 +13,7 @@ export const BACKUP_FORMAT_VERSION = 1;
 
 export const BACKUP_TABLES = [
   "accounts",
+  "debts",
   "categories",
   "recurring_rules",
   "transactions",
@@ -53,6 +54,20 @@ export const TABLE_COLUMNS: Record<BackupTable, readonly string[]> = {
     "icon",
     "is_archived",
     "sort_order",
+    "created_at",
+    "updated_at",
+  ],
+  debts: [
+    "id",
+    "name",
+    "type",
+    "currency",
+    "balance_minor",
+    "original_minor",
+    "apr_bps",
+    "minimum_payment_minor",
+    "due_day",
+    "note",
     "created_at",
     "updated_at",
   ],
@@ -148,6 +163,7 @@ export const TABLE_COLUMNS: Record<BackupTable, readonly string[]> = {
 /** Insertion order for a restore; deletion walks the reverse. */
 export const BACKUP_INSERT_ORDER: readonly BackupTable[] = [
   "accounts",
+  "debts",
   "categories",
   "recurring_rules",
   "transactions",
@@ -186,6 +202,14 @@ const oneOf = (values: readonly string[]): Check => (value) =>
 const TRANSACTION_TYPES = ["expense", "income", "transfer"] as const;
 const CATEGORY_KINDS = ["expense", "income"] as const;
 const ACCOUNT_TYPES = ["cash", "bank", "card", "wallet", "savings"] as const;
+const DEBT_TYPES = [
+  "credit_card",
+  "personal_loan",
+  "auto_loan",
+  "student_loan",
+  "mortgage",
+  "other",
+] as const satisfies readonly DebtType[];
 const FREQUENCIES = ["daily", "weekly", "monthly", "yearly"] as const satisfies readonly RecurringFrequency[];
 const BUDGET_PERIODS = ["weekly", "monthly", "yearly"] as const satisfies readonly BudgetPeriod[];
 const MATCH_TYPES = [
@@ -207,6 +231,20 @@ const COLUMN_CHECKS: Record<BackupTable, Record<string, Check>> = {
     icon: isNullableString,
     is_archived: isBoolInt,
     sort_order: integerAtLeast(0),
+    created_at: isInstant,
+    updated_at: isInstant,
+  },
+  debts: {
+    id: isNonBlankString,
+    name: isNonBlankString,
+    type: oneOf(DEBT_TYPES),
+    currency: isCurrency,
+    balance_minor: integerAtLeast(0),
+    original_minor: nullableInteger(1),
+    apr_bps: nullableInteger(0),
+    minimum_payment_minor: nullableInteger(0),
+    due_day: nullableInteger(1, 31),
+    note: isNullableString,
     created_at: isInstant,
     updated_at: isInstant,
   },
@@ -433,6 +471,12 @@ export function validateBackup(value: unknown, currentSchemaVersion: number): Ba
 
   const tables = emptyBackupTables();
   for (const table of BACKUP_TABLES) {
+    // Debts arrived in schema 6. A pre-debt file has no table and must restore as
+    // debt-free rather than fail validation for a feature that did not exist yet.
+    if (table === "debts" && (schemaVersion as number) < 6) {
+      tables.debts = [];
+      continue;
+    }
     tables[table] = validateRows(table, rawTables[table], errors, schemaVersion as number);
   }
 
