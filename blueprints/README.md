@@ -18,6 +18,7 @@ table, flow and decision has a single agreed source of truth.
 | [`07-page-designs.md`](./07-page-designs.md) | Wireframes, layout measurements and annotations per page |
 | [`08-work-phases.md`](./08-work-phases.md) | P0–P7 task breakdown, dependencies, schedule, phase gates |
 | [`09-flows.md`](./09-flows.md) | Mermaid flowcharts: launch, onboarding, add, budgets, recurring, backup |
+| [`v1.0.1/`](./v1.0.1/README.md) | Post-1.0 changes: release identity, delta register, monthly reports spec |
 | [`designs/`](./designs/README.md) | Mockup generator, rendered PNGs of all 10 v1 screens in light **and** dark, and two design boards |
 
 ## Reading order
@@ -28,6 +29,14 @@ table, flow and decision has a single agreed source of truth.
 4. `03-screens.md` + `07-page-designs.md` + `04-design-system.md` — decide what it looks like.
 5. `09-flows.md` — decide how it behaves end to end.
 6. `01-architecture.md` + `06-decisions-and-risks.md` — decide how it is built and what can bite.
+7. The latest `v<version>/` folder — what changed after the frozen 1.0 docs were written.
+
+## Versions
+
+The root documents describe **1.0.0 as it shipped** and are frozen. Post-1.0 work never edits them;
+it is recorded in a version folder (`v1.0.1/`), which also lists every place it supersedes a frozen
+section. When a version folder and a frozen document disagree, the version folder is right for that
+release and the frozen document stays right for 1.0.0.
 
 ## Ground truth about the current repo
 
@@ -52,6 +61,7 @@ Verified from the repository, not from memory:
 ## Rules for keeping the blueprints honest
 
 - Change the blueprint in the same commit as the code it describes.
+- Never add new behaviour to a frozen version's documents — open the next `v<version>/` folder.
 - Any decision that is expensive to reverse gets an ADR in `06-decisions-and-risks.md`.
 - Anything not in `00-vision.md`'s scope or `05-roadmap.md` is not built, even if it is easy.
 - A flow in `09-flows.md` and the code must agree; if they don't, one of them is a bug.
