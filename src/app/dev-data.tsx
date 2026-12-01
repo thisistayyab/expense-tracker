@@ -1,14 +1,21 @@
+import { isRunningInExpoGo } from "expo";
+import * as Notifications from "expo-notifications";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { DevSettings, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, Card, ScreenBackground, SectionHeader } from "../components/ui";
+import {
+  getReportPermissionState,
+  refreshReportNotification,
+  requestReportPermission,
+} from "../features/reports/notifications";
 import { clearTransactions, insertFixtureTransactions } from "../lib/db/fixtures";
 import { migrate } from "../lib/db/migrate";
 import { listAccounts } from "../lib/db/repos/accounts";
 import { listCategories } from "../lib/db/repos/categories";
-import { getAllSettings, SETTING_KEYS } from "../lib/db/repos/settings";
+import { getAllSettings, setSettings, SETTING_KEYS } from "../lib/db/repos/settings";
 import {
   countTransactions,
   listCurrenciesInUse,
@@ -152,6 +159,61 @@ export default function DevDataScreen() {
     });
   };
 
+  /** Let a tester see the first-run OS notification prompt again without a reinstall. */
+  const resetReportPrompt = () =>
+    run("Reset month-end prompt", async () => {
+      await setSettings(db, { [SETTING_KEYS.reportsPrompted]: "0" });
+      const state = await getReportPermissionState();
+      if (state.permission === "granted") {
+        return "Cleared. Notifications are already allowed, so the OS has nothing left to ask.";
+      }
+      if (!state.canAskAgain) {
+        return "Cleared the flag, but notifications are blocked for Suffice in device settings. The OS will not show the dialog until you allow them there.";
+      }
+      return "Cleared. Reload the app so Overview can ask the OS again.";
+    });
+
+  /** Ask directly, without waiting for the Overview timer or the one-time flag. */
+  const requestReportPromptNow = () =>
+    run("Request permission", async () => {
+      const result = await requestReportPermission();
+      if (result.permission !== "unavailable") {
+        await setSettings(db, { [SETTING_KEYS.reportsPrompted]: "1" });
+      }
+      if (result.permission !== "granted") {
+        return `OS answered ${result.permission} (canAskAgain ${result.canAskAgain}).`;
+      }
+      const outcome = await refreshReportNotification(db);
+      return outcome.scheduled
+        ? `Granted. Notification scheduled for ${outcome.month}.`
+        : `Granted, but nothing was scheduled: ${outcome.reason}.`;
+    });
+
+  /** Surface the native state; Expo Go's channel bugs are otherwise invisible. */
+  const checkNotificationSetup = () =>
+    run("Check notification setup", async () => {
+      const state = await getReportPermissionState();
+      let channels = "channels n/a";
+      if (Platform.OS === "android") {
+        try {
+          const rows = await Notifications.getNotificationChannelsAsync();
+          channels = rows.some((row) => row.id === "reports")
+            ? "reports channel found"
+            : `reports channel missing (${rows.length} other channels)`;
+        } catch (error) {
+          channels = `channel read failed: ${String(error)}`;
+        }
+      }
+      let scheduled = "schedule read failed";
+      try {
+        const rows = await Notifications.getAllScheduledNotificationsAsync();
+        scheduled = `${rows.filter((row) => row.identifier.startsWith("report-")).length} report notification(s) scheduled`;
+      } catch (error) {
+        scheduled = `schedule read failed: ${String(error)}`;
+      }
+      return `${isRunningInExpoGo() ? "Expo Go" : "dev build"} · ${Platform.OS} ${Platform.Version} · permission ${state.permission} (canAskAgain ${state.canAskAgain}) · ${channels} · ${scheduled}`;
+    });
+
   return (
     <View style={{ flex: 1 }}>
       <ScreenBackground />
@@ -244,6 +306,33 @@ export default function DevDataScreen() {
               disabled={busy}
             />
           </View>
+
+          {Platform.OS !== "web" ? (
+            <>
+              <SectionHeader title="Notifications" />
+              <View style={{ gap: 10 }}>
+                <Button
+                  label="Reset month-end prompt"
+                  variant="ghost"
+                  onPress={resetReportPrompt}
+                  disabled={busy}
+                />
+                <Button
+                  label="Request permission now"
+                  variant="ghost"
+                  onPress={requestReportPromptNow}
+                  disabled={busy}
+                />
+                <Button
+                  label="Check notification setup"
+                  variant="ghost"
+                  onPress={checkNotificationSetup}
+                  disabled={busy}
+                />
+                <Button label="Reload app" variant="ghost" onPress={() => DevSettings.reload()} />
+              </View>
+            </>
+          ) : null}
 
           {message ? (
             <Text

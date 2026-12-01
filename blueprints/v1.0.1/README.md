@@ -30,8 +30,8 @@ ships; a correction lands as a new version folder that points back at it.
 | `package.json` `version` | `1.0.0` | `1.0.1` |
 | `app.json` `expo.version` | `1.0.0` | `1.0.1` |
 | SQLite `user_version` | 6 | **7** (migration 007) |
-| JSON backup `schemaVersion` | 6 | **6 — unchanged** (reports are derived state, ADR-017) |
-| New dependencies | — | none |
+| JSON backup `schemaVersion` | 6 | **6** (unchanged: reports are derived state and never exported, so the payload — and the version a 1.0.0 app reads — is identical; `BACKUP_SCHEMA_VERSION`) |
+| New dependencies | — | `expo-print` ~58.0.9 (Expo Go–included, no native config) |
 
 `ios.buildNumber` / `android.versionCode` stay at `1` in the repo and are bumped by the release
 that actually uploads a build (EAS `autoIncrement`, or manually before `eas build`). A repo version
@@ -42,32 +42,37 @@ is not a store build number.
 Exactly one feature: **automatic monthly reports**.
 
 - At each month boundary the app delivers one local notification — *"Your November report is
-  ready"* — at 08:00 device-local, with no amounts in the copy.
+  ready"* — on the 1st at 08:00 device-local where exact alarms are granted (otherwise later that
+  day), with no amounts in the copy.
 - The first foreground after the boundary creates a report row for every closed month that has
   entries, idempotently, backfilling history with only the newest month unread.
-- `/reports` lists closed months by year; `/reports/[month]` is the report: cover, comparison,
-  breakdown, top items, month-in-numbers, budgets, bills, a deterministic closing note, footnote.
+- `/reports` lists closed months by year; `/reports/[month]` is a short statement summary (masthead,
+  money-in/money-out/net change, fine print) whose one action renders the full statement as a local
+  PDF — dated ledger, details, categories, bills, budgets, notes — to save, print or send. Nothing is
+  uploaded.
 - Entries: the Overview unread card, an Insights card, Settings → Library → Monthly reports, and
   the notification tap.
 - Reports are **derived from the ledger on open**, never snapshotted, so a backdated entry stays
   honest and the backup format does not change.
 
-Spec: `02-monthly-reports.md`. Nothing else is in scope — no PDF, no share images, no AI copy, no
-background compute, no weekly/yearly reports.
+Spec: `02-monthly-reports.md`. Nothing else is in scope — no image reports, no server-rendered PDFs,
+no AI copy, no background compute, no weekly/yearly reports.
 
 ## Definition of done for 1.0.1
 
 - [ ] Every acceptance criterion in `02` §14 passes, with tests for each non-colour rule.
 - [ ] A report's total equals Insights for the same month and currency to the minor unit.
 - [ ] The month-end notification survives a bill-reminder refresh and carries no amount.
+- [ ] The PDF statement opens with selectable text, matches the screen to the minor unit, and is named
+      `suffice-statement-YYYY-MM.pdf`.
 - [ ] Upgrading an existing 1.0.0 database applies migration 007 cleanly, twice-safe, with rows
       preserved; a restore from a 1.0.0 backup rebuilds reports on the next foreground.
 - [ ] `npx tsc --noEmit` and `npx expo lint` exit 0; jest green; Expo Doctor unchanged.
-- [ ] All nine report sections reviewed in light and dark at 100% and 200% text on a device.
+- [ ] The whole statement reviewed in light and dark at 100% and 200% text on a device.
 
-## Still missing before the build starts
+## Still missing
 
-- **No mockup PNG** for the report screen. `02` §10 is the composition spec; generate
-  `blueprints/designs/report-light.png` and `report-dark.png` from the tokens before coding.
 - **No device/emulator verification** of a real month boundary. The notification timing and the
   cold-start tap need a dev build (`npx expo run:android|ios` or `eas build --profile development`).
+  The statement mockups themselves exist: `blueprints/designs/mockups/png/report.png` and
+  `dark-report.png`.

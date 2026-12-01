@@ -183,6 +183,50 @@ body{
 .insight{background:linear-gradient(140deg,var(--insightFrom),var(--insightTo));border:1px solid var(--cardBorder);border-radius:22px;padding:16px;display:flex;gap:11px;align-items:flex-start}
 .truth{font-size:11px;color:var(--text3);letter-spacing:-.1px}
 
+/* ------------------------------------------- monthly statement (1.0.1) */
+.phone.tall{height:auto}
+.rep{position:relative;padding:64px 20px 34px}
+.rep-head{display:flex;align-items:center;gap:2px;height:44px;margin-bottom:12px;font-size:16.5px;font-weight:600;letter-spacing:-.3px}
+.stmt{background:var(--surface);border:1px solid var(--cardBorder);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.stmt-head{padding:20px 18px 16px}
+.stmt-eyebrow{font-size:11px;font-weight:700;letter-spacing:1.6px;color:var(--text3)}
+.stmt-month{font-size:24px;font-weight:700;letter-spacing:-.6px;margin-top:6px}
+.stmt-meta{font-size:12.5px;color:var(--text2);margin-top:4px;font-variant-numeric:tabular-nums}
+.stmt-label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 8px;border-top:1px solid var(--hair);font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--text3)}
+.stmt-label .meta{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text3);font-variant-numeric:tabular-nums}
+.stmt-sum{padding:0 18px}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 0}
+.srow+.srow{border-top:1px solid var(--hair)}
+.srow .sl{flex:1;font-size:14.5px;letter-spacing:-.2px}
+.srow .sv{text-align:right}
+.srow .now{font-size:15.5px;font-weight:600;letter-spacing:-.25px;font-variant-numeric:tabular-nums}
+.srow .prev{font-size:11.5px;color:var(--text3);margin-top:2px;font-variant-numeric:tabular-nums}
+.srow .sd{width:44px;text-align:right;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.srow.net{padding:14px 0 12px}
+.srow.net .sl{font-weight:600}
+.srow.net .now{font-size:20px;letter-spacing:-.5px}
+.line{display:grid;grid-template-columns:46px 1fr auto;gap:10px;padding:10px 18px;border-top:1px solid var(--hair);align-items:start}
+.line .d{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--text3);padding-top:3px;white-space:nowrap}
+.line .t{font-size:14.5px;font-weight:600;letter-spacing:-.2px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .s{font-size:11.5px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .a{font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.2px;white-space:nowrap}
+.line .a.in{color:var(--income)}
+.tr{padding:0 18px}
+.tr .r{display:flex;align-items:center;gap:10px;min-height:38px}
+.tr .r+.r{border-top:1px solid var(--hair)}
+.tr .l{flex:1;font-size:14px;color:var(--text2);letter-spacing:-.15px}
+.tr .v{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.tr .p{width:38px;text-align:right;font-size:11.5px;font-weight:600;color:var(--text3);font-variant-numeric:tabular-nums}
+.bud{padding:2px 18px 10px;display:flex;flex-direction:column;gap:12px}
+.bud .sum{font-size:14.5px;font-weight:600;letter-spacing:-.2px;color:var(--income);padding-top:2px}
+.stmt-note{padding:2px 18px 10px}
+.stmt-note p{font-size:14px;line-height:20px;letter-spacing:-.15px}
+.stmt-note p+p{margin-top:5px}
+.stmt-note b{font-weight:700}
+.stmt-foot{padding:14px 18px 20px;border-top:1px solid var(--hair)}
+.stmt-foot p{font-size:11.5px;line-height:17px;color:var(--text3)}
+.stmt-foot p+p{margin-top:4px}
+
 /* ---------------------------------------------------------------- dark theme */
 [data-theme="dark"]{
   --canvas:#0B0C10; --surface:#15171C; --surface2:#1C1F25; --surface3:#23262D;
@@ -290,6 +334,30 @@ const budgetCard = (icon, tone, name, meta, pct, fill) => `
     <div class="bname">${name}</div>
     <div class="bmeta">${meta}</div>
     <div class="bar"><i style="width:${Math.min(pct, 100)}%;background:${fill}"></i></div>
+  </div>`;
+
+/* statement pieces — same rows the screen builds, in the same order */
+const srow = (label, amount, previous, delta, color = "var(--text3)", net = false) => `
+  <div class="srow${net ? " net" : ""}">
+    <span class="sl">${label}</span>
+    <div class="sv"><div class="now">${amount}</div><div class="prev">${previous}</div></div>
+    <span class="sd" style="color:${color}">${delta}</span>
+  </div>`;
+
+const sline = (date, title, detail, amount, income = false) => `
+  <div class="line">
+    <div class="d">${date}</div>
+    <div><div class="t">${title}</div>${detail ? `<div class="s">${detail}</div>` : ""}</div>
+    <div class="a${income ? " in" : ""}">${amount}</div>
+  </div>`;
+
+const trow = (label, value, share = "") => `
+  <div class="r"><span class="l">${label}</span>${share ? `<span class="p">${share}</span>` : ""}<span class="v">${value}</span></div>`;
+
+const budgetRow = (name, meta, pct, color) => `
+  <div>
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px;letter-spacing:-.15px"><span>${name}</span><span style="color:var(--text2);font-variant-numeric:tabular-nums">${meta}</span></div>
+    <div class="bar" style="margin-top:6px;height:5px"><i style="width:${pct}%;background:${color}"></i></div>
   </div>`;
 
 /* ----------------------------------------------------------------- screens */
@@ -676,6 +744,99 @@ const insights = `
   ${tabbar("Insights")}
 </div>`;
 
+// The month-end report as `/reports/[month]` composes it now: a bank-style statement —
+// masthead → money in/out summary → dated ledger → details → categories → bills → budgets
+// → notes → fine print. Every figure is internally consistent: the 24 signed lines sum to
+// $886.20, the category rows sum to $1,513.80, and 21 spend days + 9 no-spend days = 30.
+const report = `
+<div class="rep">
+  <div class="rep-head">${svg("back", 22)}<span>Reports</span></div>
+
+  <div class="stmt">
+    <div class="stmt-head">
+      <div class="stmt-eyebrow">MONTHLY STATEMENT</div>
+      <div class="stmt-month">November 2026</div>
+      <div class="stmt-meta">1–30 November 2026 · USD · 24 entries</div>
+    </div>
+
+    <div class="stmt-label"><span>Summary</span></div>
+    <div class="stmt-sum">
+      ${srow("Money in", "+$2,400.00", "Oct $2,400.00", "")}
+      ${srow("Money out", "$1,513.80", "Oct $1,704.35", "−11%", "var(--income)")}
+      ${srow("Net change", "+$886.20", "Oct $695.65", "+27%", "var(--income)", true)}
+    </div>
+
+    <div class="stmt-label"><span>Activity</span><span class="meta">24 entries</span></div>
+    ${sline("NOV 1", "Rent", "Home · Checking", "−$450.00")}
+    ${sline("NOV 1", "Salary", "Income · Checking", "+$2,400.00", true)}
+    ${sline("NOV 2", "Weekly shop", "Groceries · Checking", "−$68.00")}
+    ${sline("NOV 3", "Internet", "Home · Checking", "−$54.00")}
+    ${sline("NOV 4", "Chicken shawarma", "Eating out · Cash", "−$12.50")}
+    ${sline("NOV 5", "Fuel", "Transport · Card", "−$48.00")}
+    ${sline("NOV 6", "Netflix", "Fun · Card", "−$15.99")}
+    ${sline("NOV 8", "Chicken shawarma", "Eating out · Cash", "−$15.00")}
+    ${sline("NOV 9", "Weekly shop", "Groceries · Checking", "−$72.40")}
+    ${sline("NOV 9", "Electricity", "Home · Checking", "−$86.40")}
+    ${sline("NOV 10", "Gym", "Health · Card", "−$41.00")}
+    ${sline("NOV 12", "Fuel", "Transport · Card", "−$50.00")}
+    ${sline("NOV 14", "Chicken shawarma", "Eating out · Cash", "−$17.00")}
+    ${sline("NOV 15", "Cinema", "Fun · Card", "−$38.00")}
+    ${sline("NOV 16", "Water", "Home · Checking", "−$39.80")}
+    ${sline("NOV 16", "Cleaning", "Home · Checking", "−$39.80")}
+    ${sline("NOV 17", "Weekly shop", "Groceries · Checking", "−$54.20")}
+    ${sline("NOV 18", "Lunch", "Eating out · Card", "−$80.00")}
+    ${sline("NOV 20", "Spotify", "Fun · Card", "−$25.81")}
+    ${sline("NOV 21", "Fuel", "Transport · Card", "−$50.00")}
+    ${sline("NOV 22", "Chicken shawarma", "Eating out · Cash", "−$18.00")}
+    ${sline("NOV 24", "Weekly shop", "Groceries · Checking", "−$60.00")}
+    ${sline("NOV 26", "Dinner", "Eating out · Card", "−$99.90")}
+    ${sline("NOV 28", "Corner store", "Groceries · Cash", "−$78.00")}
+
+    <div class="stmt-label"><span>Details</span></div>
+    <div class="tr">
+      ${trow("Entries", "24")}
+      ${trow("Spend days", "21")}
+      ${trow("No-spend days", "9")}
+      ${trow("Busiest day", "Nov 1 · $450.00")}
+      ${trow("Average per spend day", "$72.09")}
+      ${trow("Fees paid", "$0.00")}
+    </div>
+
+    <div class="stmt-label"><span>Spending by category</span></div>
+    <div class="tr">
+      ${trow("Home", "$670.00", "44%")}
+      ${trow("Groceries", "$332.60", "22%")}
+      ${trow("Eating out", "$242.40", "16%")}
+      ${trow("Transport", "$148.00", "10%")}
+      ${trow("Fun", "$79.80", "5%")}
+      ${trow("Health", "$41.00", "3%")}
+    </div>
+
+    <div class="stmt-label"><span>Bills</span></div>
+    <div class="tr">${trow("4 bills posted", "$560.99")}</div>
+
+    <div class="stmt-label"><span>Budgets</span></div>
+    <div class="bud">
+      <div class="sum">Stayed under by $86.20</div>
+      ${budgetRow("Home", "$670.00 of $700.00", 96, "var(--warning)")}
+      ${budgetRow("Groceries", "$332.60 of $400.00", 83, "var(--warning)")}
+      ${budgetRow("Eating out", "$242.40 of $320.00", 76, "var(--income)")}
+      ${budgetRow("Transport", "$148.00 of $200.00", 74, "var(--income)")}
+    </div>
+
+    <div class="stmt-label"><span>Notes</span></div>
+    <div class="stmt-note">
+      <p><b>Home</b> took <b>44%</b> of what you spent.</p>
+      <p>Spending was <b>11%</b> lower than Oct.</p>
+    </div>
+
+    <div class="stmt-foot">
+      <p>2 transfers moved money between your accounts and are not counted as spending.</p>
+      <p>Calculated from your entries — editing an old entry updates this report.</p>
+    </div>
+  </div>
+</div>`;
+
 const settings = `
 <div class="screen">
   <div class="hdr" style="height:56px">
@@ -739,8 +900,12 @@ const SCREENS = {
   detail,
   budget,
   insights,
+  report,
   settings,
 };
+
+/** Long-form pages: rendered tall, excluded from the 390 × 844 contact sheets. */
+const LONG_SCREENS = new Set(["report"]);
 
 const fontFace = (prefix) => `@font-face{font-family:"Geist";src:url("${prefix}assets/fonts/Geist-Variable.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:block}`;
 
@@ -752,7 +917,7 @@ const page = (name, body, theme) => `<!doctype html>
 <style>${fontFace("../../../../")}${CSS}</style>
 </head>
 <body>
-<div class="phone"${theme === "dark" || name === "onboarding" ? ' data-theme="dark"' : ""}>
+<div class="phone${name === "report" ? " tall" : ""}"${theme === "dark" || name === "onboarding" ? ' data-theme="dark"' : ""}>
 ${statusBar(theme === "dark" || name === "onboarding")}
 ${body}
 <div class="homebar${theme === "dark" || name === "onboarding" ? " light" : ""}"></div>
@@ -801,7 +966,7 @@ a{color:inherit;text-decoration:none}
 <h1>Expense Tracker — page mockups${dark ? " · dark" : ""}</h1>
 <p>390 × 844 · 2× renders. Generated by <code>build.mjs</code>; tokens match 04-design-system.md. Launch is Overview only — no keypad appears until you tap +.</p>
 <a class="alt" href="./${dark ? "index" : "index-dark"}.html">${dark ? "← Light mode" : "Dark mode →"}</a>
-${gallery(dark ? darkNames : names, dark)}
+${gallery((dark ? darkNames : names).filter((n) => !LONG_SCREENS.has(n)), dark)}
 </body></html>`;
 
 writeFileSync(INDEX, sheet(false), "utf8");

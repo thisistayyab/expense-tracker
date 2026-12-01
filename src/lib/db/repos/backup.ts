@@ -252,6 +252,9 @@ export async function restoreDatabase(
       for (const table of [...BACKUP_INSERT_ORDER].reverse()) {
         await db.runAsync(`DELETE FROM ${table}`);
       }
+      // Reports are derived state and deliberately absent from the backup, so the
+      // restored ledger must not keep the previous install's month rows.
+      await db.runAsync("DELETE FROM monthly_reports");
     }
 
     const remapTagId = new Map<string, string>();
@@ -297,6 +300,8 @@ export async function resetAllData(db: Db): Promise<SeedResult> {
       if (table === "settings") continue;
       await db.runAsync(`DELETE FROM ${table}`);
     }
+    // A report is derived from entries; once those are gone, so are its rows.
+    await db.runAsync("DELETE FROM monthly_reports");
     seeded = await seedStarterData(db, input);
   });
 

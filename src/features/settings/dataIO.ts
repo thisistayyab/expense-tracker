@@ -4,12 +4,12 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
 import type { Db } from "../../lib/db/types";
-import { LATEST_SCHEMA_VERSION } from "../../lib/db/migrate";
 import { dumpDatabase } from "../../lib/db/repos/backup";
 import { listTransactionsForExport } from "../../lib/db/repos/export";
 import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
+  BACKUP_SCHEMA_VERSION,
   type BackupPayload,
 } from "../../lib/domain/backup";
 import { transactionsToCsv } from "../../lib/domain/csv";
@@ -72,7 +72,7 @@ export async function exportBackup(db: Db, appVersion: string): Promise<ExportRe
   const payload: BackupPayload = {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,
-    schemaVersion: LATEST_SCHEMA_VERSION,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     appVersion,
     exportedAt: new Date().toISOString(),
     tables: await dumpDatabase(db),

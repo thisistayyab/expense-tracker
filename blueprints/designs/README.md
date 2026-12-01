@@ -92,9 +92,19 @@ app can never drift onto different typefaces. Licence text lives beside the font
 ## Screens
 
 Light: `onboarding` · `onboarding-currency` · `home` · `home-empty` · `add` · `transactions` ·
-`detail` · `budget` · `insights` · `settings`
+`detail` · `budget` · `insights` · `report` · `settings`
 
 Dark: the same list minus `onboarding`, prefixed `dark-` (`dark-home`, `dark-add`, …).
+
+`report` is the month-end report (1.0.1) and the only **long-form** page in the set: it renders the
+whole bank-style statement — masthead, money-in/out summary, a 24-row dated ledger, details,
+categories, bills, budgets, notes, fine print — in one tall frame instead of a 390 × 844 crop, so the
+whole reading experience can be reviewed from a single asset. It is excluded from the two contact
+sheets for that reason and is rendered with its own tall window size (see below). Every figure in it
+is internally consistent: the signed ledger lines sum to the `$886.20` net change, the category rows
+sum to the `$1,513.80` spent, 21 spend days + 9 no-spend days = 30, and the narrative sentences are
+the ones the thresholds in `02-monthly-reports.md` §9.8 would actually produce. Type in this asset is
+the mockup face (Geist); the app renders the same hierarchy in Urbanist.
 
 `onboarding-currency` is the country → currency step (onboarding step 2, and the same screen
 reached from Settings → Country / Currency). Country markers are drawn as ISO code chips because

@@ -21,6 +21,7 @@ import { InsightCard } from "../../features/insights/InsightCard";
 import { PeriodControl } from "../../features/insights/PeriodControl";
 import { TrendChart } from "../../features/insights/TrendChart";
 import { useInsights } from "../../features/insights/useInsights";
+import { ReportsEntryCard } from "../../features/reports/ReportsEntryCard";
 import { exportCsv } from "../../features/settings/dataIO";
 import type { Db } from "../../lib/db/types";
 import type { BreakdownRow, InsightPeriod } from "../../lib/domain/insights";
@@ -161,6 +162,8 @@ export default function InsightsScreen() {
           >
             Where it went
           </Text>
+
+          <ReportsEntryCard />
 
           <PeriodControl value={period} onChange={setPeriod} />
 

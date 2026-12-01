@@ -10,6 +10,20 @@ import { processDueRecurring } from "./processDue";
 import { refreshReminders } from "./reminders";
 
 /**
+ * Only the routes the app itself puts in a notification. A payload is data, not
+ * code: an arbitrary internal path from it would be open navigation.
+ */
+const NOTIFICATION_ROUTES = [
+  /^\/reports\/\d{4}-(0[1-9]|1[0-2])$/,
+  /^\/settings\/recurring$/,
+];
+
+function allowedNotificationRoute(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return NOTIFICATION_ROUTES.some((pattern) => pattern.test(value)) ? value : null;
+}
+
+/**
  * Foreground-only recurring work, mounted once under the signed-in shell.
  *
  * Posting happens on launch and every return to the foreground — never in the
@@ -27,11 +41,12 @@ function NativeRecurringRuntime() {
 
   useEffect(() => {
     if (!response) return;
-    const url = response.notification.request.content.data?.url;
-    if (typeof url !== "string" || !url.startsWith("/")) return;
+    const url = allowedNotificationRoute(response.notification.request.content.data?.url);
 
-    router.push(url as Href);
+    // Cleared either way: an unrecognised payload must not be replayed on mount.
     void Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    if (!url) return;
+    router.push(url as Href);
   }, [response]);
 
   useEffect(() => {

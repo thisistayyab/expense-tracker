@@ -1,7 +1,18 @@
 # 02 — Monthly reports (1.0.1)
 
-**Status:** planned, not built. This is the contract for the build; it lands in phase **P8** (§15)
-and is the whole content of release **1.0.1**.
+**Status:** built in phase **P8**; awaiting device verification (see `README.md`). This document was
+the contract for the build and is the whole content of release **1.0.1**.
+
+**Revised 2026-12-01 — the report is a PDF.** The long scrolling statement was replaced by a short
+summary screen plus a locally rendered PDF (`expo-print`). §8.2, §9 and §10 below describe the
+current build; the PDF supersedes the frozen "no PDF" ban recorded in §2 and §15.
+
+**Fixed 2026-12-01 — "missing read permission" on Save or share PDF.** The first build moved the print
+module's temp file into the cache with `File.move`, which throws `Missing 'read' permission for
+accessing the file` where the file system is scoped (Expo Go keeps it inside the experience
+directory). The PDF is now requested with
+`base64: true` and written into a file the app creates, so no permissions on the print temp file are
+needed at all.
 
 **One line:** when a month closes, the app tells the user once; the report is a calm, structured
 reading of the month that is worth the tap.
@@ -36,7 +47,8 @@ Success is measured locally, in the product, not with analytics (ADR-001/ADR-016
 
 **In**
 
-- One local notification per month boundary, at 08:00 device-local time, on the next month.
+- One local notification per month boundary, on the 1st of the next month at 08:00 device-local time
+  where the device allows exact alarms (see §7.7).
 - Automatic report rows for every closed month that has reportable entries — created on the first
   foreground after the boundary, idempotently.
 - A reports list (`/reports`) and a report screen (`/reports/[month]`).
@@ -47,7 +59,9 @@ Success is measured locally, in the product, not with analytics (ADR-001/ADR-016
 
 **Out (explicitly, for this release)**
 
-- PDF, PNG or shareable report images; any share sheet. (P5 forbade these; still forbidden.)
+- PNG or image reports; server-rendered PDFs, emails or uploads. (The local PDF statement added on
+  2026-12-01 is in scope — it is rendered on the device from the same report object and leaves it
+  only if the user picks a destination in the share sheet.)
 - Weekly, yearly or custom-range reports.
 - AI-written summaries, forecasting or "advice".
 - Emails, push (remote) notifications or a server of any kind.
@@ -71,7 +85,7 @@ Success is measured locally, in the product, not with analytics (ADR-001/ADR-016
 
 ```
 last day of month, 23:59 ── nothing happens (app may be closed)
-next day 08:00 local     ── OS delivers "Your November report is ready" (no numbers)
+1st, 08:00 local (approx) ── OS delivers "Your November report is ready" (no numbers)
 first foreground after    ── ensureClosedMonthReports(): insert missing rows
                             newest closed month: seen_at NULL (unread)
                             older backfilled months: seen_at = generated_at
@@ -123,7 +137,7 @@ resolveReportCurrency(rows, activeCurrency):
 | Field | Value |
 | --- | --- |
 | Channel (Android) | `reports`, `AndroidImportance.DEFAULT`, created before any prompt |
-| Trigger | `DATE` at **08:00 device-local** on the 1st of the next month |
+| Trigger | `DATE` on the 1st of the next month at **08:00 device-local** when exact alarms are granted, otherwise approximate (§7.7) |
 | Identifier | `report-YYYY-MM` (deterministic, so re-scheduling replaces, never duplicates) |
 | Title | `Your November report is ready` |
 | Body | `Spending, budgets and what changed. A two-minute read.` |
@@ -150,11 +164,29 @@ Rules:
    `useLastNotificationResponse()` and pushes `data.url` when it starts with `/`. The report keeps
    that contract. Do **not** add a second response listener; two listeners double-push.
 6. **Permission flow.** `settings.reports_notifications` defaults to `'1'`, but scheduling is
-   effective only when permission is `granted`. If permission is `undetermined`, the Reports screen
-   shows one quiet opt-in row ("Tell me when a report is ready") whose button requests permission
-   once; if it is `denied`, the row explains the system setting and the in-app card remains the
-   reminder (mirrors R10). Enabling never opens a modal on launch (ADR-010).
-7. **Web:** no scheduling, no notification; list and report still render from SQLite.
+   effective only when permission is `granted`. The first visit to Overview after setup calls
+   `requestReportPermission()` directly: the user answers the OS dialog itself, with no in-app
+   pre-prompt to read first. The gate is `canAskAgain`, **not** `undetermined`: Android 13 reports
+   a never-asked notification permission as `denied` (`areNotificationsEnabled()` is false) until
+   the dialog has been shown, so checking the status string silently skips the prompt forever.
+   Permission is requested **before** channel setup: Android 13's runtime dialog does not need a
+   channel, and Expo Go 58.0.x on Android 13 throws a NullPointerException from channel reads and
+   writes (expo/expo#53907), which must not be allowed to suppress the dialog. The channel is then
+   created best-effort; if it fails, scheduling reports `failed` instead of pretending. On older
+   Android the channel is still created before any notification is scheduled. `settings.reports_prompted`
+   is written once the OS has been asked, so a dismissed dialog is not re-shown on every launch.
+   Once a denial stops the OS asking (`canAskAgain` false), the Reports row offers "Open settings"
+   and the in-app card remains the reminder (mirrors R10). The Reports "Turn on" row and the
+   Overview card's "Turn on" are the manual retry paths while `canAskAgain` is true.
+7. **Android exact timing, stated honestly.** Minute-accurate delivery needs
+   `android.permission.SCHEDULE_EXACT_ALARM`, declared in `app.json`. Android 14+ denies it by
+   default for new installs and the user can revoke it, so the app neither requests it on its own
+   nor promises 08:00 in that state: `getExactAlarmState()` decides whether the row reads "at 08:00
+   on the 1st" or just "on the 1st". Without the permission the notification is still delivered by
+   the default `bestEffort` trigger, possibly later than requested.
+8. **Web:** no scheduling, no notification. Report rows are generated on web too — `ReportsRuntime`
+   runs the ensure pass on every platform and only scheduling is native — so the list and report
+   render from SQLite exactly as on device.
 
 ## 8. Screens and entry points
 
@@ -190,18 +222,34 @@ opening the report and stays gone across a restart.
 
 ### 8.2 Monthly report — `reports/[month].tsx`
 
-**Purpose:** the month, told once, in a shape the user can read in under two minutes.
+**Purpose:** the month as a bank statement — a document the user can read in under two minutes.
 
-**Layout:** the nine sections in §9, in that fixed order.
+**Layout (revised 2026-12-01):** a short summary card, then the PDF card.
+
+1. **Summary card** — masthead (eyebrow, month, period · currency · entries, the currency sentence
+   when it differs), the three summary rows (Money in, Money out, Net change with the previous month
+   and the delta), and the fine print. That is the whole on-screen statement.
+2. **PDF card** — `PDF STATEMENT`, "The full month, set like a bank statement", one line naming what
+   is inside, a primary **Save or share PDF** button, and "Made on this device. Nothing is uploaded."
+   The button shows "Preparing PDF…" while `printToFileAsync` runs; a failure shows the reason and
+   leaves the summary untouched. On web the button is replaced by "PDF statements are made in the
+   mobile app." (`expo-print` on web opens a print dialog, which is not the same document.)
 
 **Behavior:** opening the screen marks the report seen **after** a successful load. The native header
-shows the month name; a `CurrencyTag` and one sentence appear when the report's currency differs from
-the active one (*"November was saved in USD. Nothing is converted."*). No share, export or edit
-actions exist in this release.
+shows the month name; one sentence under the masthead appears when the report's currency differs from
+the active one (*"November was saved in USD. Nothing is converted."*). The only action is the PDF:
+the file is rendered from the same `MonthlyReport`, written to the cache directory as
+`suffice-statement-YYYY-MM.pdf` and handed to the system share sheet (save, print, send). The PDF
+comes back from `printToFileAsync` as base64 and is written to a file the app created itself; the
+print module's own temp URI is not readable on every install (Expo Go scopes the file system to the
+app's experience directory, so moving it fails with "Missing 'read' permission") — see §10. There is
+nothing to edit, and nothing is fetched.
 
-**States:** loading; error + Retry (report stays unread); a month whose entries were deleted shows
-"Nothing recorded in November any more" inside the cover rather than a blank screen; no-income months
-omit the Left over row instead of showing a negative "saved".
+**States:** loading; error + Retry (report stays unread); a month with no report row (never
+reportable, or removed with a restore) shows "No report for November" and the reason rather than a
+blank screen — and the screen creates a missing row for a closed month itself, so a notification
+tapped on a cold start never renders as "no report"; a month without income still shows its Net
+change as a negative movement — it is never labelled savings.
 
 **Acceptance:** every number equals Insights for the same month and currency to the minor unit (fees
 in, transfers and other currencies out); the screen is reachable from the notification, the Overview
@@ -217,79 +265,96 @@ card, Insights and Settings; the report is never marked seen by a failed query.
 
 ## 9. What the report says
 
-Order is fixed so the screen is the same shape every month. Amounts are `Money` (tabular, spoken
-label), never a bare number.
+The PDF is a statement, not a magazine page: one document, read top to bottom. Amounts are
+`formatMoney` (tabular on paper), never a bare number. The screen shows sections 1, 2 and 9 only;
+the other sections exist in the PDF, in the same order and from the same report object.
 
-1. **Cover** (one ink surface, no gradient): eyebrow `MONTHLY REPORT`, `November 2026`, the total
-   spent as the hero, a delta pill against October, and `24 entries · USD`.
-2. **Compared to October**: three rows — Spent, Money in, Left over — each with this month, last
-   month and a delta. "Left over" (income − expense) appears only when income > 0; calling a negative
-   difference "savings" would be a lie.
-3. **Where it went**: the existing `BreakdownBars`, six categories plus `Other`, tapping a category
-   opens Activity filtered to that month and category. Same query as Insights, therefore the same
-   total to the cent.
-4. **Top items**: five named items (case-insensitive grouping, as Insights already does), with unnamed
-   rows folded in as "Uncategorized items". This is the section that makes naming entries pay off.
-5. **Your month in numbers**: six stats — entries, spend days, no-spend days, busiest day (date +
-   amount), average per spend day, fees paid. Derived from `sumSpentByDay`, not new SQL.
-6. **Budgets** (only when monthly limits existed in that currency): the overall result ("Stayed under
+1. **Masthead**: eyebrow `MONTHLY STATEMENT`, `November 2026`, and one line
+   `1–30 November 2026 · USD · 24 entries`. A month in another currency adds one sentence that it was
+   saved that way and nothing is converted.
+2. **Summary**: three rows — Money in, Money out, Net change — this month's amount with the previous
+   month's beneath it, and a percentage delta on the right when the previous value was positive. Net
+   change is income − spending and may be negative: it is a movement, not a claim of savings.
+3. **Activity**: every reportable row in the report's currency, oldest first — a date gutter
+   (`NOV 9`), the item name (falling back to place, then category, then `Expense`/`Income`/`Transfer
+   fee`), `Category · Account` beneath it, and the signed amount right (`−$86.40`, `+$2,400.00` in
+   income green). The signed lines sum exactly to Net change. A month whose entries were deleted
+   renders "No entries in USD this month" under the header rather than a blank sheet.
+4. **Details**: six rows — entries, spend days, no-spend days, busiest day (date + amount), average
+   per spend day, fees paid. Derived from `sumSpentByDay`, not new SQL.
+5. **Spending by category**: name, share, amount — one row per category plus `Other`; tapping a
+   category opens Activity filtered to that month and category. Same query as Insights, therefore the
+   same total to the cent.
+6. **Bills**: `4 bills posted · $560.99` when any row has a `recurring_id`. No auto/manual split in
+   this release.
+7. **Budgets** (only when monthly limits existed in that currency): the overall result ("Stayed under
    by $86.20" / "Over by $12.00") and up to four category rows with the month's own limit — a
    `budgets.month` override wins over the standing limit, using the same `buildBudgetPlan` composition
    with `isCurrentPeriod: false`.
-7. **Bills**: `N bills posted automatically · $X` when any row has a `recurring_id`. No auto/manual
-   split in this release.
-8. **Closing note** (accent-soft card): up to three deterministic sentences, in priority order:
-   biggest category share ≥ 40%; spend change ≥ 10% either way; ≥ 10 no-spend days; over budget; ≥ 3
-   bills posted; named share ≥ 60% (praise, not a nag). No sentence when nothing qualifies — a silent
-   month is allowed to say nothing.
-9. **Footnote**: transfers excluded; other-currency count excluded; and one honesty line that
+8. **Notes**: up to three deterministic sentences, in priority order: biggest category share ≥ 40%;
+   spend change ≥ 10% either way; ≥ 10 no-spend days; over budget; ≥ 3 bills posted; named share
+   ≥ 60% (praise, not a nag). No sentence when nothing qualifies — a silent month is allowed to say
+   nothing.
+9. **Fine print**: transfers excluded; other-currency count excluded; and one honesty line that
    distinguishes this screen from a printed statement: *"Calculated from your entries — editing an old
    entry updates this report."*
 
-Empty and error states are real (§8.2): a month whose entries were all deleted after it closed shows a
-quiet "Nothing recorded in November any more" inside the cover, not a blank screen; a failed query
-shows the error and a Retry, and does **not** mark the report seen.
+Empty and error states are real (§8.2): a month with no report row shows a quiet "No report for
+November", not a blank screen (a month whose entries were deleted *after* the row existed still
+lists, at zero); a failed query shows the error and a Retry, and does **not** mark the report seen.
 
 ## 10. Design composition and measurements
 
-*(No mockup exists for this screen yet. The composition below is the spec; generate the PNG from the
-tokens in `04-design-system.md` before starting P8, never hand-draw it.)*
+*(The mockup exists: `blueprints/designs/mockups/png/report.png` and `dark-report.png`, generated by
+`blueprints/designs/build.mjs` from the tokens in `04-design-system.md`. It is the long-form page —
+the whole statement in one frame — so it is excluded from the 390 × 844 contact sheets. The example
+month in it is internally consistent: the 24 signed lines sum to `$886.20`, the category rows sum to
+`$1,513.80`, and 21 spend days + 9 no-spend days = 30. It doubles as the expected copy of a real
+report.)*
 
-**Composition:** ink cover → comparison card → breakdown card → top items → stat grid → budgets →
-bills → closing note → footnote. Every section uses the standard `Card` and section rhythm; the only
-new shapes are the cover and the 2×3 stat grid.
+**Composition (revised 2026-12-01):** the long sheet moved to paper. The screen is a summary card
+(masthead → summary → fine print) plus one card that makes the PDF; the PDF is the statement —
+masthead → summary → dated ledger → details → categories → bills → budgets → notes → fine print, in
+that fixed order, separated by hairlines.
 
-1. **Cover** is the page's single ink surface (`ink`, radius 18, padding 20, no gradient, no glow).
-   Eyebrow `MONTHLY REPORT` at 13/500 `onInkMuted`, month at 24/700 `onInk`, hero amount at 40/700
-   with `adjustsFontSizeToFit` (0.7 floor) and tabular figures, then one 13 `onInkMuted` line `24
-   entries · USD`. The delta pill sits on the hero line, right-aligned, hairline border on a 10% white
-   fill: `−8% vs Oct`, income green when spending fell, coral when it rose.
-2. **Comparison card** (`Compared to October`): three 52 pt rows — label 15/500, this month 17/600,
-   last month 12.5 `text3`, delta pill right. Rows separated by hairlines inset to the label. Left over
-   is omitted, not dashed, when income is zero.
-3. **Where it went** reuses `BreakdownBars` unchanged: 36 pt category tile, 15.5/600 label, `Money` and
-   percent pill, 6 px bar. Six rows plus `Other`. Tappable when a category exists.
-4. **Top items** reuses the Insights row shape (28 pt rank tile, label, `N entries`, amount).
-5. **Stat grid**: two columns × three rows inside one card, 4-pt gaps; value 20/600 tabular, label
-   12.5/400 `text2`, no dividers between cells (dividers read as a table, not a summary). Long values
-   (busiest day) wrap to two lines instead of shrinking.
-6. **Budgets**: one overall line (`Stayed under by $86.20`) in income green or `danger`, then up to four
-   rows with category name, `spent of limit`, and a 6 px progress bar using the existing threshold
-   colours. No budget editor link from here.
-7. **Bills**: one 52 pt row — `4 bills posted in November`, amount right. Omitted when zero.
-8. **Closing note** is the only accent-soft surface (`accentSoft`, radius 12, padding 16): up to three
-   sentences at 15/21, bold only on the numbers. No icon, no exclamation mark.
-9. **Footnote** is 12.5 `text3`, 4 pt inset, 16 above the tab-bar clearance: transfer exclusion,
-   other-currency count, and the "editing an old entry updates this report" line.
+1. **Screen sheet**: one `Card variant="glass"` holding the masthead, the three summary rows and the
+   fine print. The ledger is not mounted in the app, so a month with hundreds of entries costs
+   nothing to open and the screen never becomes a scroll.
+2. **Masthead**: 20/18 padding; eyebrow 11/700 letter-spaced `text3`; month 24/700 `textPrimary`;
+   period/currency/entry line 12.5 `text2`, tabular. No ink cover and no hero amount.
+3. **Summary**: a `SUMMARY` label, then three rows — label 14.5 left, amount 15.5/600 right with the
+   previous month 11.5 `text3` beneath, delta 10.5/700 in a 44 pt column. Net change is 20/600 and the
+   only emphasized row. Delta colour: spending up coral, spending down income-green; net change
+   inverted.
+4. **Activity ledger**: 10/18 rows with a 48 pt date gutter at 10/700 `text3`; title 14.5/600 with
+   `Category · Account` at 11.5 `text2`; amount 14.5/600 tabular right. Income is the only green
+   amount. Full-width hairlines between rows.
+5. **Details and categories**: 38 pt table rows, label 14 `text2` (categories in `textPrimary`),
+   amount 14/600 tabular. Category rows add a 38 pt share column at 11.5 `text3` and are pressable.
+6. **Budgets**: overall line 14.5/600 income-green or `danger`, then up to four rows with
+   `spent of limit` and a 5 px progress bar using the existing threshold colours.
+7. **Notes**: 14/20 body after a `NOTES` hairline, bold only on the numbers. No accent-soft box.
+8. **Fine print**: 11.5 `text3` at 17 line height, the last block in the sheet.
 
-The report is read-only: no FAB, no share, no overflow menu, no pull-to-refresh. Scroll only.
+**Print sheet (PDF, added 2026-12-01).** A4 at 72 PPI —
+`printToFileAsync({ width: 595, height: 842, base64: true })` and
+`@page { size: 595px 842px; margin: 42px 46px 46px }` — one ink colour on white, no gradients, no
+images, so it prints cleanly and its text is selectable. `SUFFICE` and `MONTHLY STATEMENT` sit on a
+deep rule, the month follows at 25 px, then the nine blocks of §9. Ledger rows are `break-inside:
+avoid` under a repeating `thead`, and a `tfoot` restates Net change so the printed column visibly adds
+up. Income is the only coloured amount (emerald); an overspend is the only red. Budget bars are 4 px
+divs rather than images. Every dynamic string passes through `escapeHtml` first — a merchant named
+`<b>Lunch</b>` prints as that name.
+
+The screen is read-only: no FAB, no overflow menu, no pull-to-refresh. Its only action is the PDF.
 
 Checklist for the report screen, in addition to the shared rules in `07-page-designs.md`:
 
-- [ ] The report cover is the only ink surface on the screen, and the closing note is the only
-      accent-soft surface.
-- [ ] The report reads top-to-bottom without horizontal scrolling at 200% text; the cover hero shrinks
-      rather than colliding with its entries/currency line.
+- [ ] The screen is a short summary card (masthead, three summary rows, fine print) and a PDF card; it
+      is not a scroll through the ledger.
+- [ ] At 200 % text the summary amounts wrap rather than clip and nothing scrolls horizontally.
+- [ ] The PDF opens in a viewer with selectable text, the ledger's signed lines sum to Net change, and
+      the file is named `suffice-statement-YYYY-MM.pdf`.
 
 ## 11. Flow
 
@@ -308,7 +373,7 @@ flowchart TD
   I --> K["Tap: card · notification · Insights · Settings"]
   K --> L["/reports/2026-11<br/>useMonthlyReport"]
   L --> M["Same queries as Insights<br/>+ daily stats, budgets, bills"]
-  M --> N["buildMonthlyReport<br/>cover → sections → note"]
+  M --> N["buildMonthlyReport<br/>statement → sections → notes"]
   N --> O["markReportSeen() once"]
   O --> P["Card and dot disappear"]
   L --> Q{"Query failed?"}
@@ -340,7 +405,8 @@ Guarantees:
 ```sql
 CREATE TABLE monthly_reports (
   month        TEXT PRIMARY KEY
-               CHECK (month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'),
+               CHECK (month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+                      AND substr(month, 6, 2) BETWEEN '01' AND '12'),
   currency     TEXT NOT NULL,
   generated_at TEXT NOT NULL,
   seen_at      TEXT
@@ -358,7 +424,7 @@ reportCurrency(m)  = currency of the most reportable rows in m;
 spent(m)           = SUM(amount_minor + fee_minor) WHERE type='expense'
                    + SUM(fee_minor) WHERE type='transfer'       -- same as `sumSpent`
 income(m)          = SUM(amount_minor) WHERE type='income'      -- same as `monthlyTotals`
-leftOver(m)        = income(m) - spent(m)                       -- shown only when income(m) > 0
+net(m)             = income(m) - spent(m)                       -- the statement's Net change
 spendDays(m)       = COUNT(DISTINCT local_date) where spent(day) > 0
 noSpendDays(m)     = daysInMonth(m) - spendDays(m)
 avgSpendDay(m)     = spent(m) / spendDays(m)                    -- null when spendDays = 0
@@ -369,29 +435,32 @@ daysInMonth(m)     = COUNT(DISTINCT local_date) in m that have any transaction
 Fees sit inside `spent`; a transfer's principal never does. `monthly_reports` records only `month`,
 `currency`, `generated_at` and `seen_at` (ADR-017), and is **not** in the JSON backup.
 
-**Settings:** `reports_notifications` — `'1'` (default when absent) or `'0'`.
+**Settings:** `reports_notifications` — `'1'` (default when absent) or `'0'`;
+`reports_prompted` — `'1'` once the OS notification permission has been requested;
+`notification_cleanup` — `'1'` once pre-identifier bill reminders were cancelled after the upgrade.
 
 **Domain** — `src/lib/domain/monthly-report.ts`, pure, no React/SQLite:
 
 ```
 resolveReportCurrency(rows: CurrencyCount[], activeCurrency: string): string
-isReportableMonth(row: {expenseMinor, incomeMinor, feeMinor}): boolean
 reportMonthRange(month: string): {month, from, to, previous: {month, from, to}}
-reportCoverage(month, activeCurrency, otherCurrencyRows)
-buildMonthlyReport(input: MonthlyReportInput): MonthlyReport   // sections + narrative
+reportMonthLabel(month: string): string
+buildMonthlyReport(input: MonthlyReportInput): MonthlyReport   // statement + details + narrative
+buildReportStatement(entries): ReportStatement                 // dated, signed ledger lines
 buildReportNarrative(input): string[]                          // thresholds in §9.8
 ```
 
 **Repositories**
 
 - `src/lib/db/repos/reports.ts` (new): `listReportMonths`, `getReport`, `markReportSeen`,
-  `ensureClosedMonthReports({today, activeCurrency})` → `{created, markedUnread}`, plus
-  `listReportableMonths(db, {toDate})` returning `{month, currencyCounts}`.
+  `ensureClosedMonthReports({today, activeCurrency})` → `{created, markedUnread}`,
+  `listReportableMonths(db, {beforeMonth})` returning `{month, currencies}`, and
+  `listReportStatement(db, {currency, fromDate, toDate})` for the dated ledger.
 - Add to `transactions.ts`: `reportEntryStats(db, {currency, fromDate, toDate})` returning
-  `{entries, namedExpenses, recurringPosts, recurringMinor}` in one pass.
+  `{entries, expenseEntries, namedExpenses, recurringPosts, recurringMinor, transferCount}` in one
+  pass.
 - Reused unchanged: `sumSpent`, `sumSpentByCategory`, `sumSpentByDay`, `sumFees`, `monthlyTotals`,
-  `topItemTotals`, `unnamedItemTotals`, `countSpentInOtherCurrencies`, `listBudgets`,
-  `listCategories`, `buildBudgetPlan`.
+  `countSpentInOtherCurrencies`, `listBudgets`, `listCategories`, `buildBudgetPlan`.
 
 **Features / routes**
 
@@ -400,10 +469,10 @@ src/lib/domain/monthly-report.ts             pure composition + narrative
 src/lib/db/migrations/007-monthly-reports.ts migration 007
 src/lib/db/repos/reports.ts                  lifecycle + readiness queries
 src/features/reports/useMonthlyReport.ts     one load, parallel queries, request-id guard
+src/features/reports/statementHtml.ts        pure, escaped HTML for the PDF statement (tested)
+src/features/reports/exportReport.ts         printToFileAsync (base64) → named cache file → share sheet
 src/features/reports/ReportsRuntime.tsx      foreground: ensureClosedMonthReports + refresh notification
 src/features/reports/notifications.ts        channel, schedule, cancel, permission mapping
-src/features/reports/ReportCover.tsx         ink cover + delta pill
-src/features/reports/ReportSection.tsx       eyebrow + card wrapper used by every section
 src/app/reports/index.tsx                    list, grouped by year
 src/app/reports/[month].tsx                  detail; marks seen on successful load
 ```
@@ -420,7 +489,7 @@ no math.
 | User travels across timezones at the boundary | Month membership uses `local_date`; the notification fires at 08:00 in the device's *current* zone. A 23:59 entry on the 31st stays in that month. |
 | Currency switched mid-month | Report currency = majority currency of that month (§6). A tie resolves to the active currency. Other-currency footnote always shown. |
 | Month has only transfers | Not reportable, no row. Transfer **fees** are reportable, so a fee-only month does get a report. |
-| All entries of a closed month deleted later | Row stays, report shows the empty state; the list still lists the month so the user is not confused by a disappearing report. |
+| All entries of a closed month deleted later | Row stays and the statement renders at zero with "No entries in USD this month"; the list still lists the month so the user is not confused by a disappearing report. |
 | Reset all data | `monthly_reports` is cleared in the same typed reset; the scheduled report notification is cancelled. |
 | Restore from backup | Reports are derived state and stay **out** of the JSON backup (no format/version change); `ensureClosedMonthReports` rebuilds them, with `seen_at` reset. |
 | Permission denied | No scheduling, no error; in-app card and Insights entry remain. |
@@ -437,15 +506,19 @@ no math.
 3. Every report total equals the Insights total for the same month and currency, to the minor unit,
    including fees and excluding transfers and other currencies.
 4. A month with only transfers produces no row; a month with a transfer fee does.
-5. The next boundary is scheduled exactly once at 08:00 local with identifier `report-YYYY-MM`,
-   survives a bill-reminder refresh, and is absent when permission is denied.
+5. The next boundary is scheduled exactly once with identifier `report-YYYY-MM` (08:00 local when
+   the device grants exact alarms), survives a bill-reminder refresh, and is absent when permission
+   is denied or the closing month has no entries.
 6. Tapping the notification lands on the right month even from a cold start, without an extra push or a
    keyboard (ADR-010).
 7. Late backdating an entry into a closed month changes the report on next open — and the notification
    copy cannot become stale because it contains no numbers.
 8. Report build stays under 100 ms on the 16k-row fixture (measured like the P5 perf test).
-9. Light and dark, 100% and 200% text: no clipped amount, no card wider than the gutter, the cover hero
-   shrinks rather than collides with its unit (design rules in `04-design-system.md`).
+9. Light and dark, 100% and 200% text: no clipped amount, the statement never scrolls horizontally, and
+   the summary keeps its label and amount in their columns (design rules in `04-design-system.md`).
+10. The PDF statement's summary, ledger total and sections equal the screen and Insights for the same
+    month to the minor unit; an entry named `<b>Lunch</b>` prints as text; the PDF is generated with
+    the device offline.
 
 ## 15. Build plan — P8 (3 days, post-1.0)
 
@@ -471,11 +544,12 @@ Checklist:
       active → alphabetical), reportable-month predicate, section composition, narrative thresholds.
       Tests for every branch, including a 0-exponent currency.
 - [ ] `useMonthlyReport` (one load, parallel queries, request-id guard), `/reports` list grouped by
-      year, `/reports/[month]` detail with the nine fixed sections.
+      year, `/reports/[month]` detail with the statement ledger and summary sections.
 - [ ] `ReportsRuntime` beside `RecurringRuntime`: foreground → `ensureClosedMonthReports` +
       `refreshReportNotification`; do not add a second notification-response listener.
-- [ ] Notification: `reports` channel, `report-YYYY-MM` identifier, DATE trigger at 08:00 local on the
-      next 1st, permission row on Reports (never a launch prompt).
+- [ ] Notification: `reports` channel, `report-YYYY-MM` identifier, DATE trigger on the next 1st at
+      08:00 local where exact alarms are granted; the OS permission is requested once after setup,
+      with the Reports row as the retry path.
 - [ ] **Fix the scheduler conflict:** give bill reminders `bill-<ruleId>` identifiers and cancel by
       prefix; `refreshReminders` currently calls `cancelAllScheduledNotificationsAsync()` and would
       delete the report notification on every foreground.
@@ -485,6 +559,9 @@ Checklist:
       excludes it (rebuild on next foreground).
 - [ ] States, a11y (spoken money, one accessible node per section summary), dark mode, 200 % text; perf
       test: report build < 100 ms on the 16k-row fixture.
+- [ ] `statementHtml.ts` + `exportReport.ts`: the PDF is built from the same `MonthlyReport`, every
+      dynamic string escaped, shared as `application/pdf` under `suffice-statement-YYYY-MM.pdf`; tests
+      cover escaping, the ledger total, omitted sections and the file name.
 
 Files: `src/lib/domain/monthly-report.ts`, `src/lib/db/migrations/007-monthly-reports.ts`,
 `src/lib/db/repos/reports.ts`, `src/features/reports/*`, `src/app/reports/*`, `src/app/_layout.tsx`,
@@ -502,14 +579,15 @@ bill-reminder refresh and carries no amount; a failed query leaves the report un
 Risk: timezone and boundary math — drive every date through `toIsoDate`/`startOfMonth`, never a UTC
 timestamp; test 31-day, 30-day, February and leap-February months.
 
-Forbidden in P8: PDF/PNG/share-image reports, AI copy, background compute, weekly/yearly reports,
-report editing.
+Forbidden in P8: image reports, server-rendered PDFs, AI copy, background compute, weekly/yearly
+reports, report editing. (The local PDF statement was added by the 2026-12-01 revision — it is
+rendered on the device, never uploaded, and the screen keeps an accessible summary.)
 
 ## 16. Open questions for the build (defaults chosen, change only with a reason)
 
 1. **Report time** — 08:00 local. A per-user time is a later option, not worth a settings key now.
 2. **Dismiss vs open** — the Overview card's `×` marks seen. If usage shows dismissal racing the open,
    drop the `×` and let the card persist until opened.
-3. **Top-item drill-through** — R1 leaves top items static; if the report proves sticky, add an item
-   filter to Activity rather than a second list screen.
+3. **Ledger depth** — the statement lists every reportable entry rather than a sample. If months with
+   hundreds of rows feel long, collapse after the first 50; never hide rows from the totals.
 4. **Report retention** — every month is kept, no pruning. A 10-year history is ~120 tiny rows.

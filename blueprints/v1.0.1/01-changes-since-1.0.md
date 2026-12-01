@@ -13,7 +13,7 @@ Read a frozen document, then check this table before assuming it describes today
 | D4 | `02-data-model.md` setting keys | eight documented keys | adds `reports_notifications`, `'1'`/`'0'`, default on when absent | `02` §7.6 |
 | D5 | `02-data-model.md` migrations | applied through **006** (debts) | **007** `monthly_reports` (lifecycle columns only) | `02` §12 |
 | D6 | `02-data-model.md` future tables | lists `monthly_reports` as future | `monthly_reports` exists from 007; the derived-report formulas become real | `02` §12 |
-| D7 | `02-data-model.md` backup | derived state is not backed up (general rule) | confirmed: reports are **not** in the JSON backup, rebuilt on next foreground; `schemaVersion` stays 6 | ADR-017 below, `02` §12 |
+| D7 | `02-data-model.md` backup | derived state is not backed up (general rule) | confirmed: reports are **not** in the JSON backup, rebuilt on next foreground; the payload is written with `schemaVersion` 6 (`BACKUP_SCHEMA_VERSION`, the newest schema whose *payload* changed) while `formatVersion` and the table list are unchanged, so a 1.0.1 backup still validates and restores in 1.0.0 | ADR-017 below, `02` §12 |
 | D8 | `03-screens.md` Insights | no report entry | a Monthly reports card sits between the title and the period control | `02` §8 |
 | D9 | `03-screens.md` Settings | Library: Categories, Accounts, Recurring | Library adds **Monthly reports** | `02` §8 |
 | D10 | `03-screens.md` "screens planned after v1" | one flat list | the report screens leave that list and are specified in `02` §8 | `02` §8 |
@@ -22,11 +22,12 @@ Read a frozen document, then check this table before assuming it describes today
 | D13 | `06-decisions-and-risks.md` risks | R1–R16 | R17–R19 | below |
 | D14 | `06-decisions-and-risks.md` open questions | 1–10 | 11 and 12 resolved | below |
 | D15 | `06-decisions-and-risks.md` glossary | terms through *Rule* | adds *Reportable month*, *Report currency* | below |
-| D16 | `07-page-designs.md` | compositions for the ten v1 screens | report composition (cover, comparison, bars, stats, note, footnote) | `02` §10 |
+| D16 | `07-page-designs.md` | compositions for the ten v1 screens | report composition (one statement sheet: masthead, summary, dated ledger, tables, notes, fine print) | `02` §10 |
 | D17 | `08-work-phases.md` phase map | P0–P7, ≈26 days | **P8** Monthly reports, 3 days, post-1.0, off the launch critical path | `02` §15 |
-| D18 | `08-work-phases.md` forbidden list | per-phase bans | P8 bans PDF/PNG/share reports, AI copy, background compute, weekly/yearly reports, report editing | `02` §15 |
+| D18 | `08-work-phases.md` forbidden list | per-phase bans | P8 bans image reports, server-rendered PDFs, AI copy, background compute, weekly/yearly reports, report editing. **Revised 2026-12-01:** a locally rendered PDF statement is now in scope, with the accessible summary kept on screen | `02` §15 |
 | D19 | `09-flows.md` inventory | flows 1–9, 11 | flow 12: monthly report lifecycle | `02` §11 |
 | D20 | `src/features/recurring/reminders.ts` | `refreshReminders` calls `Notifications.cancelAllScheduledNotificationsAsync()` | **must change**: bills get identifiers `bill-<ruleId>` and cancel by prefix, never "all", or the report notification dies on every foreground | `02` §7.4, R18 |
+| D21 | `package.json`, `app.json` plugins | no PDF dependency | adds `expo-print` ~58.0.9 (included in Expo Go, no native config) for the on-device statement PDF | this table; `02` §8.2 |
 
 ## ADR-017 — Monthly reports are derived from the ledger, not snapshotted
 
@@ -45,7 +46,8 @@ costs a handful of indexed queries, and a report opened months later can show a 
 than the day it was announced — accepted, and stated on the screen ("editing an old entry updates
 this report"). Rejected: JSON snapshot (drift, size, recalculation UX); materialized aggregate
 columns (same drift, more schema); PDF-first report (no viewer, no accessibility, no crisp text at
-200%).
+200%). The 2026-12-01 revision adds a PDF *companion* rendered from this same derived report; the
+screen stays the accessible summary, so the PDF-first rejection still stands.
 
 ## ADR-018 — Month-end notification is scheduled locally; generation happens on the next foreground
 
@@ -69,7 +71,7 @@ scheduler to cancel by `bill-` prefix instead of `cancelAllScheduledNotification
 | --- | --- | --- | --- |
 | R17 | The report quotes different totals than Insights | Users stop trusting both screens | One composition: the report reuses `sumSpent`, `sumSpentByCategory`, `sumSpentByDay`, `sumFees` and `monthlyTotals`; an acceptance test compares report and Insights for the same month to the minor unit |
 | R18 | Bill reminders and report notification delete each other | Silent loss of the month-end nudge | Deterministic identifiers (`bill-<ruleId>`, `report-YYYY-MM`); never `cancelAllScheduledNotificationsAsync()`; a test or documented device check runs a foreground refresh and asserts both families still exist |
-| R19 | A month-end prompt feels like spam, or permission is demanded at launch | Uninstall or denied notifications | Notification is opt-in via a row on Reports, never a launch prompt; the in-app Overview card is the permission-free reminder; the copy names the month and never a number |
+| R19 | A month-end prompt feels like spam, or permission is demanded without context | Uninstall or denied notifications | The first Overview after setup shows the OS dialog directly once (no custom pre-prompt); a denial is respected and the Reports row is the retry path; the in-app Overview card is the permission-free reminder; the copy names the month and never a number |
 
 ## Open questions resolved
 

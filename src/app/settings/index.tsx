@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -14,6 +14,7 @@ import { listAccounts } from "../../lib/db/repos/accounts";
 import { listCategories } from "../../lib/db/repos/categories";
 import { listDebts } from "../../lib/db/repos/debts";
 import { listRecurringRules } from "../../lib/db/repos/recurring";
+import { countReports } from "../../lib/db/repos/reports";
 import { getAllSettings, SETTING_KEYS } from "../../lib/db/repos/settings";
 import type { Db } from "../../lib/db/types";
 import { notifyLedgerReset } from "../../lib/ledgerEvents";
@@ -28,6 +29,7 @@ type Snapshot = {
   categories: number;
   debts: number;
   recurring: number;
+  reports: number;
 };
 
 const EMPTY: Snapshot = {
@@ -39,6 +41,7 @@ const EMPTY: Snapshot = {
   categories: 0,
   debts: 0,
   recurring: 0,
+  reports: 0,
 };
 
 export default function SettingsScreen() {
@@ -49,12 +52,13 @@ export default function SettingsScreen() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const load = useCallback(async () => {
-    const [settings, accounts, categories, debts, recurring] = await Promise.all([
+    const [settings, accounts, categories, debts, recurring, reports] = await Promise.all([
       getAllSettings(db),
       listAccounts(db, { includeArchived: true }),
       listCategories(db, { includeArchived: true }),
       listDebts(db),
       listRecurringRules(db, { includeInactive: true }),
+      countReports(db),
     ]);
     setData({
       country: settings[SETTING_KEYS.country] ?? "US",
@@ -65,6 +69,7 @@ export default function SettingsScreen() {
       categories: categories.length,
       debts: debts.length,
       recurring: recurring.length,
+      reports,
     });
   }, [db]);
 
@@ -152,7 +157,15 @@ export default function SettingsScreen() {
               value={String(data.recurring)}
               icon="recurring"
               tone="mint"
+              showDivider
               onPress={() => router.push("/settings/recurring")}
+            />
+            <SettingsRow
+              label="Monthly reports"
+              value={String(data.reports)}
+              icon="reports"
+              tone="iris"
+              onPress={() => router.push("/reports" as Href)}
             />
           </Card>
 

@@ -11,6 +11,14 @@ import { isIsoDate } from "./dates";
 export const BACKUP_FORMAT = "expense-tracker-backup";
 export const BACKUP_FORMAT_VERSION = 1;
 
+/**
+ * The newest schema whose *payload* this format carries — deliberately not the app's
+ * DB version. Migration 007 adds a derived table that is never exported, so the
+ * payload a 1.0.1 app writes is byte-for-byte the 1.0.0 shape and stays readable by
+ * a 1.0.0 install. Bump this only when a backed-up table or column changes.
+ */
+export const BACKUP_SCHEMA_VERSION = 6;
+
 export const BACKUP_TABLES = [
   "accounts",
   "debts",

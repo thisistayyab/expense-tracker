@@ -10,6 +10,7 @@ export type SettingsIconName =
   | "accounts"
   | "debts"
   | "recurring"
+  | "reports"
   | "export"
   | "download"
   | "upload"
@@ -25,6 +26,7 @@ const SF_SETTINGS_MAP: Record<SettingsIconName, SFSymbol> = {
   accounts: "creditcard",
   debts: "arrow.down.circle",
   recurring: "repeat",
+  reports: "doc.text",
   export: "square.and.arrow.up",
   download: "arrow.down.doc",
   upload: "arrow.up.doc",
@@ -117,6 +119,12 @@ function SettingsIconSvg({
         <>
           <Rect x={5.2} y={10.5} width={13.6} height={9.5} rx={2.2} {...s} />
           <Path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" {...s} />
+        </>
+      ) : null}
+      {name === "reports" ? (
+        <>
+          <Path d="M7 3.5h6.6L18 8v12.5H7V3.5Z" {...s} />
+          <Path d="M13.2 3.9v4.4h4.4M9.8 12.2h5.4M9.8 15.4h5.4" {...s} />
         </>
       ) : null}
       {name === "info" ? (

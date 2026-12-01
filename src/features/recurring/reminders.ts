@@ -1,16 +1,22 @@
 import * as Notifications from "expo-notifications";
-import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import { Platform } from "react-native";
 
 import { listRecurringRules } from "../../lib/db/repos/recurring";
+import { getSetting, setSettings, SETTING_KEYS } from "../../lib/db/repos/settings";
 import type { Db } from "../../lib/db/types";
 import { addDays, toIsoDate } from "../../lib/domain/dates";
 import { firstDueOnOrAfter, isRuleFinished } from "../../lib/domain/recurrence";
 import { formatMoney } from "../../lib/format/money";
+import {
+  ensureNotificationChannel,
+  mapNotificationPermission,
+  type AppNotificationPermission,
+} from "../../lib/notificationPermissions";
 
 export const BILLS_CHANNEL_ID = "bills";
 
-export type ReminderPermission = "granted" | "denied" | "undetermined" | "unavailable";
+export type ReminderPermission = AppNotificationPermission;
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -23,37 +29,18 @@ if (Platform.OS !== "web") {
   });
 }
 
-async function ensureChannel(): Promise<void> {
-  if (Platform.OS !== "android") return;
-  // The channel must exist before the Android 13 permission prompt can appear.
-  await Notifications.setNotificationChannelAsync(BILLS_CHANNEL_ID, {
+function ensureChannel(): Promise<void> {
+  // The channel must exist before the Android 13 prompt can appear.
+  return ensureNotificationChannel(BILLS_CHANNEL_ID, {
     name: "Bill reminders",
     importance: AndroidImportance.HIGH,
   });
 }
 
-function mapPermission(status: Notifications.NotificationPermissionsStatus): ReminderPermission {
-  const ios = status.ios?.status;
-  if (ios) {
-    if (
-      ios === IosAuthorizationStatus.AUTHORIZED ||
-      ios === IosAuthorizationStatus.PROVISIONAL ||
-      ios === IosAuthorizationStatus.EPHEMERAL
-    ) {
-      return "granted";
-    }
-    if (ios === IosAuthorizationStatus.DENIED) return "denied";
-    return "undetermined";
-  }
-  if (status.status === "granted") return "granted";
-  if (status.status === "denied") return "denied";
-  return "undetermined";
-}
-
 export async function getReminderPermission(): Promise<ReminderPermission> {
   if (Platform.OS === "web") return "unavailable";
   try {
-    return mapPermission(await Notifications.getPermissionsAsync());
+    return mapNotificationPermission(await Notifications.getPermissionsAsync());
   } catch {
     return "unavailable";
   }
@@ -65,8 +52,8 @@ export async function requestReminderPermission(): Promise<ReminderPermission> {
   try {
     await ensureChannel();
     const current = await Notifications.getPermissionsAsync();
-    if (mapPermission(current) === "granted") return "granted";
-    return mapPermission(await Notifications.requestPermissionsAsync());
+    if (mapNotificationPermission(current) === "granted") return "granted";
+    return mapNotificationPermission(await Notifications.requestPermissionsAsync());
   } catch {
     return "unavailable";
   }
@@ -75,10 +62,41 @@ export async function requestReminderPermission(): Promise<ReminderPermission> {
 export async function cancelReminders(): Promise<void> {
   if (Platform.OS === "web") return;
   try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    // Only this feature's own notifications. `cancelAllScheduledNotificationsAsync()`
+    // would also delete the month-end report notification on every foreground.
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter((request) => request.identifier.startsWith("bill-"))
+        .map((request) => Notifications.cancelScheduledNotificationAsync(request.identifier)),
+    );
   } catch {
     // A missing permission or a platform without scheduling is not an error the
     // rest of the app should surface; the in-app bills card still exists.
+  }
+}
+
+/**
+ * 1.0.0 scheduled bill reminders without an explicit identifier, so no prefix can
+ * reach them: they outlive the rule that created them and can fire for a deleted
+ * bill forever. Cancel everything that belongs to neither family, once.
+ */
+async function cancelLegacyNotificationsOnce(db: Db): Promise<void> {
+  try {
+    if ((await getSetting(db, SETTING_KEYS.notificationCleanup)) === "1") return;
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter(
+          (request) =>
+            !request.identifier.startsWith("bill-") &&
+            !request.identifier.startsWith("report-"),
+        )
+        .map((request) => Notifications.cancelScheduledNotificationAsync(request.identifier)),
+    );
+    await setSettings(db, { [SETTING_KEYS.notificationCleanup]: "1" });
+  } catch {
+    // A platform without scheduling has nothing to clean.
   }
 }
 
@@ -98,6 +116,7 @@ export function refreshReminders(
   const run = reminderQueue.then(async () => {
     const permission = await getReminderPermission();
     await cancelReminders();
+    await cancelLegacyNotificationsOnce(db);
     if (permission !== "granted") return 0;
 
     await ensureChannel();
@@ -123,6 +142,7 @@ export function refreshReminders(
 
       try {
         await Notifications.scheduleNotificationAsync({
+          identifier: `bill-${rule.id}`,
           content: {
             title: "Bill due soon",
             body: `${rule.itemName ?? "A recurring bill"} · ${formatMoney(

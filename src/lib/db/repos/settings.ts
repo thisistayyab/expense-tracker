@@ -13,6 +13,12 @@ export const SETTING_KEYS = {
   budgetPeriod: "budget_period",
   /** '1' when the biometric / device-passcode lock is enabled. */
   appLock: "app_lock",
+  /** '0' disables the month-end report notification; absent means enabled. */
+  reportsNotifications: "reports_notifications",
+  /** '1' once the OS notification permission has been requested. Ask once. */
+  reportsPrompted: "reports_prompted",
+  /** '1' once pre-identifier bill reminders have been cancelled after upgrading. */
+  notificationCleanup: "notification_cleanup",
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

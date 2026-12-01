@@ -11,6 +11,7 @@ import { AlertHost } from "../components/ui";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { AppLockProvider } from "../features/security/AppLockProvider";
 import { RecurringRuntime } from "../features/recurring/RecurringRuntime";
+import { ReportsRuntime } from "../features/reports/ReportsRuntime";
 import { DATABASE_NAME, initDatabase } from "../lib/db/client";
 import { getSetting, SETTING_KEYS } from "../lib/db/repos/settings";
 import type { Db } from "../lib/db/types";
@@ -114,6 +115,11 @@ function Navigation() {
         options={{ ...detailOptions, title: "Recurring" }}
       />
       <Stack.Screen name="debts" options={{ ...detailOptions, title: "Debts" }} />
+      <Stack.Screen name="reports/index" options={{ ...detailOptions, title: "Reports" }} />
+      <Stack.Screen
+        name="reports/[month]"
+        options={{ ...detailOptions, title: "Monthly report" }}
+      />
       <Stack.Screen name="settings/data" options={{ ...detailOptions, title: "Data" }} />
       <Stack.Screen
         name="settings/appearance"
@@ -149,6 +155,7 @@ function AppShell({ fontsReady }: { fontsReady: boolean }) {
         <Navigation />
       </UndoProvider>
       <RecurringRuntime />
+      <ReportsRuntime />
     </BootGate>
   );
 }

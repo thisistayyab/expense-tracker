@@ -96,7 +96,7 @@ describe("migrations", () => {
     const result = await migrate(db);
 
     expect(result.to).toBe(LATEST_SCHEMA_VERSION);
-    expect(result.applied).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(result.applied).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
     const tables = await db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master
@@ -110,6 +110,7 @@ describe("migrations", () => {
       "categories",
       "category_rules",
       "debts",
+      "monthly_reports",
       "recurring_rules",
       "settings",
       "tags",

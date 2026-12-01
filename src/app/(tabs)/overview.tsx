@@ -26,6 +26,8 @@ import { SpendBars } from "../../features/overview/SpendBars";
 import { useOverviewAnalytics } from "../../features/overview/useOverviewAnalytics";
 import { DebtSummaryCard } from "../../features/debts/DebtSummaryCard";
 import { BillsDueCard } from "../../features/recurring/BillsDueCard";
+import { requestReportPermissionOnce } from "../../features/reports/permissionPrompt";
+import { ReportReadyCard } from "../../features/reports/ReportReadyCard";
 import { listAccounts } from "../../lib/db/repos/accounts";
 import { listCategories } from "../../lib/db/repos/categories";
 import { getAllSettings, SETTING_KEYS } from "../../lib/db/repos/settings";
@@ -177,6 +179,18 @@ export default function OverviewScreen() {
       return undefined;
     }, [refresh, refreshAnalytics]),
   );
+
+  // One OS permission request on the first visit, once the shell is up and past
+  // setup. The system dialog itself is the consent step — no in-app pre-prompt.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void requestReportPermissionOnce(db).catch((cause: unknown) => {
+        // A silent failure here is indistinguishable from "the app never asks".
+        if (__DEV__) console.warn("[reports] permission request failed", cause);
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [db]);
 
   useEffect(() => {
     if (!data) return;
@@ -868,6 +882,8 @@ export default function OverviewScreen() {
                       />
                     </Card>
                   )}
+
+                  <ReportReadyCard />
 
                   {recent.length ? (
                     <>

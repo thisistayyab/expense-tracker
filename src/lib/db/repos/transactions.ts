@@ -652,6 +652,64 @@ export async function sumSpentByCategory(
   }));
 }
 
+/** Per-month counters the report needs, all from one scan of the window. */
+export type ReportEntryStats = {
+  /** Reportable rows: expenses, incomes and transfers that carried a fee. */
+  entries: number;
+  /** Expense rows only, the denominator for the "named" share. */
+  expenseEntries: number;
+  namedExpenses: number;
+  /** Rows posted by a recurring rule, and the money they contributed to spend. */
+  recurringPosts: number;
+  recurringMinor: number;
+  /** Transfers excluded from spending (principal only; fees stay in). */
+  transferCount: number;
+};
+
+/**
+ * Counters for one month and currency in a single pass. The report deliberately
+ * reuses the same reportable predicate as `sumSpent`, so its entry count can never
+ * disagree with the total it sits under.
+ */
+export async function reportEntryStats(
+  db: Db,
+  options: { currency: string; fromDate: string; toDate: string },
+): Promise<ReportEntryStats> {
+  const row = await db.getFirstAsync<{
+    entries: number;
+    expense_entries: number;
+    named_expenses: number;
+    recurring_posts: number;
+    recurring_minor: number;
+    transfer_count: number;
+  }>(
+    `SELECT COUNT(*) AS entries,
+            COALESCE(SUM(CASE WHEN type = 'expense' THEN 1 ELSE 0 END), 0) AS expense_entries,
+            COALESCE(SUM(CASE WHEN type = 'expense'
+                               AND item_name IS NOT NULL AND trim(item_name) <> ''
+                              THEN 1 ELSE 0 END), 0) AS named_expenses,
+            COALESCE(SUM(CASE WHEN recurring_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS recurring_posts,
+            COALESCE(SUM(CASE WHEN recurring_id IS NOT NULL THEN
+                               CASE WHEN type = 'expense' THEN amount_minor + fee_minor
+                                    ELSE fee_minor END
+                              ELSE 0 END), 0) AS recurring_minor,
+            COALESCE(SUM(CASE WHEN type = 'transfer' THEN 1 ELSE 0 END), 0) AS transfer_count
+       FROM transactions
+      WHERE currency = ? AND local_date BETWEEN ? AND ?
+        AND (type IN ('expense', 'income') OR (type = 'transfer' AND fee_minor > 0))`,
+    [options.currency.toUpperCase(), options.fromDate, options.toDate],
+  );
+
+  return {
+    entries: row?.entries ?? 0,
+    expenseEntries: row?.expense_entries ?? 0,
+    namedExpenses: row?.named_expenses ?? 0,
+    recurringPosts: row?.recurring_posts ?? 0,
+    recurringMinor: row?.recurring_minor ?? 0,
+    transferCount: row?.transfer_count ?? 0,
+  };
+}
+
 /**
  * Expense rows in the window that are *not* in the active currency, so Home can
  * say "12 entries in EUR are not included" instead of silently converting them.
