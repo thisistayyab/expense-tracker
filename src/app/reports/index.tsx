@@ -156,7 +156,7 @@ export default function ReportsScreen() {
               <SectionHeader title="Reminders" />
               <Card variant="glass" padded={false}>
                 <View style={styles.permissionRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={[theme.text.bodyStrong, { color: theme.colors.textPrimary }]}>
                       {reminderCopy.title}
                     </Text>
@@ -189,6 +189,7 @@ export default function ReportsScreen() {
                       label="Open settings"
                       variant="ghost"
                       size="sm"
+                      fullWidth={false}
                       onPress={() => void Linking.openSettings()}
                     />
                   ) : permission === "granted" && enabled ? (
@@ -215,6 +216,7 @@ export default function ReportsScreen() {
                       label={busy ? "Asking…" : "Turn on"}
                       variant="primary"
                       size="sm"
+                      fullWidth={false}
                       onPress={() => void turnOn()}
                       disabled={busy}
                     />

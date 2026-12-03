@@ -229,7 +229,7 @@ opening the report and stays gone across a restart.
 1. **Summary card** — masthead (eyebrow, month, period · currency · entries, the currency sentence
    when it differs), the three summary rows (Money in, Money out, Net change with the previous month
    and the delta), and the fine print. That is the whole on-screen statement.
-2. **PDF card** — `PDF STATEMENT`, "The full month, set like a bank statement", one line naming what
+2. **PDF card** — `PDF STATEMENT`, "The full statement as a PDF", one paragraph naming what
    is inside, a primary **Save or share PDF** button, and "Made on this device. Nothing is uploaded."
    The button shows "Preparing PDF…" while `printToFileAsync` runs; a failure shows the reason and
    leaves the summary untouched. On web the button is replaced by "PDF statements are made in the

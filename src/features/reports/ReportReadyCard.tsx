@@ -115,7 +115,7 @@ export function ReportReadyCard() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               style={[theme.text.bodyStrong, { color: theme.colors.textPrimary }]}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {`${reportMonthLabel(report.month)} report is ready`}
             </Text>
@@ -155,7 +155,10 @@ export function ReportReadyCard() {
             ]}
           >
             <Text
-              style={[theme.text.caption, { flex: 1, color: theme.colors.textSecondary }]}
+              style={[
+                theme.text.caption,
+                { flex: 1, minWidth: 0, color: theme.colors.textSecondary },
+              ]}
             >
               Want a nudge at the start of next month?
             </Text>
@@ -163,6 +166,9 @@ export function ReportReadyCard() {
               label={busy ? "Asking…" : "Turn on"}
               variant="ghost"
               size="sm"
+              // A full-width button in a flex row would squeeze the question to
+              // zero width and stretch the card down the whole screen.
+              fullWidth={false}
               onPress={() => void offerReminder()}
               disabled={busy}
             />

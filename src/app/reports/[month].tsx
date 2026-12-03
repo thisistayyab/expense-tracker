@@ -198,7 +198,7 @@ export default function MonthlyReportScreen() {
                     { color: theme.colors.textPrimary, marginTop: 6 },
                   ]}
                 >
-                  The full month, set like a bank statement
+                  The full statement as a PDF
                 </Text>
                 <Text
                   style={[
@@ -206,8 +206,9 @@ export default function MonthlyReportScreen() {
                     { color: theme.colors.textSecondary, marginTop: 6 },
                   ]}
                 >
-                  Every entry dated and signed, then details, categories, bills, budgets and
-                  notes. Save it, print it, or send it — the numbers are the same ones above.
+                  Every entry, its date and its amount, followed by details, categories, bills,
+                  budgets and notes. Save it, print it or share it. The totals match the summary
+                  above.
                 </Text>
 
                 {!canExportReportPdf() ? (
