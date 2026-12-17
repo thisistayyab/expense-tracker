@@ -529,6 +529,7 @@ export function Sheet({
       visible={modalVisible}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="none"
       onDismiss={finishNativeDismiss}
       onRequestClose={dismissible ? dismissInteractive : () => {}}

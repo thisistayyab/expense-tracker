@@ -35,19 +35,33 @@ export async function saveReportPdf(report: MonthlyReport): Promise<ReportPdfRes
     throw new Error("PDF statements are made in the mobile app. Nothing leaves this device.");
   }
 
-  const { base64 } = await Print.printToFileAsync({
+  const { base64, uri: tempUri } = await Print.printToFileAsync({
     html: buildStatementHtml(report),
     // A4 at 72 PPI, the same size the document declares in `@page`.
     width: 595,
     height: 842,
     base64: true,
   });
-  if (!base64) throw new Error("The PDF came back empty.");
+  if (!base64) {
+    try {
+      if (tempUri) {
+        const temp = new File(tempUri);
+        if (temp.exists) temp.delete();
+      }
+    } catch {}
+    throw new Error("The PDF came back empty.");
+  }
 
   const fileName = statementFileName(report);
   const target = new File(Paths.cache, fileName);
   if (target.exists) target.delete();
   await target.write(base64, { encoding: "base64" });
+  try {
+    if (tempUri) {
+      const temp = new File(tempUri);
+      if (temp.exists) temp.delete();
+    }
+  } catch {}
 
   if (!(await Sharing.isAvailableAsync())) {
     return { fileName, uri: target.uri, shared: false };

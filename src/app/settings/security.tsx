@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Switch, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon, Card, ScreenBackground, SectionHeader } from "../../components/ui";
+import { formatAuthError } from "../../features/security/appLock";
 import { useAppLock } from "../../features/security/AppLockProvider";
 import { useTheme } from "../../lib/theme";
 
@@ -25,7 +26,7 @@ export default function SecurityScreen() {
         setError(
           result.error === "user_cancel"
             ? "Cancelled — nothing changed."
-            : `Could not verify: ${result.error ?? "try again"}`,
+            : formatAuthError(result.error),
         );
       }
     } catch (cause: unknown) {
@@ -67,7 +68,7 @@ export default function SecurityScreen() {
               }}
             >
               <AppIcon
-                name="faceid"
+                name={Platform.OS === "ios" ? "faceid" : "lock"}
                 color={theme.tones.coral.foreground}
                 size={20}
               />

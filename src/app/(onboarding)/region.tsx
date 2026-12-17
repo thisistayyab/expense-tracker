@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ScreenBackground } from "../../components/ui";
@@ -36,10 +37,7 @@ export default function OnboardingRegionScreen() {
     <View style={{ flex: 1 }}>
       <ScreenBackground />
       <SafeAreaView edges={["top", "left", "right", "bottom"]} style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <RegionEditor
             value={value}
             onChange={setValue}

@@ -1,115 +1,99 @@
-# Suffice — v1 Release Checklist
+# Suffice — Release Checklist (Google Play, v1.0.1)
 
-Status on 14 November 2026. `[x]` means verified in this repository or by a command run here.
+Status on 17 December 2026. `[x]` means verified in this repository or by a command run here.
 `[ ]` means it needs an installed build, a device, store accounts or a public URL that this
 environment does not have. Nothing build-, device- or store-gated is claimed as done.
 
-## 0. Building the test APK
+The step-by-step Play submission guide is `store/play-launch.md`. Store copy and console answers
+are in `store/listing.md`, and the privacy policy source is `store/privacy-policy.md`.
 
-Expo Go runs the JavaScript bundle but not the app's own identity, so the device gates below need an
-installed build. The `preview` profile sets `distribution: "internal"`, which makes EAS produce a
-signed APK rather than an AAB; installation does not need Google Play.
+## 0. Building a test APK
+
+The `preview` profile sets `distribution: "internal"`, which makes EAS produce a signed APK rather
+than an AAB. The `production` profile produces the `.aab` for Google Play.
 
 ```bash
 npx eas-cli@latest login
-npx eas-cli@latest init                      # once: writes extra.eas.projectId
 npx eas-cli@latest build -p android --profile preview
+npx eas-cli@latest build -p android --profile production
 ```
 
-Commit the working tree before building. EAS archives the project through git and `cli.requireCommit`
-is not set, so uncommitted P7 work is easy to leave out of a build by mistake.
+Commit the working tree before building. EAS archives the project through git, so uncommitted work
+is left out of a build.
 
-Open the build URL on the Android device, download the APK, allow "Install unknown apps" for the
-browser or Files app, and install. EAS creates the upload keystore on the first build; keep that Expo
-account, because a lost keystore blocks updates to an installed app.
-
-Expo Go data is sandboxed and does not move into `com.suffice.money`. Before switching, use
+Expo Go data is sandboxed and does not move into `com.taylancetech.suffice`. Before switching, use
 Settings → Data → Backup (JSON) in Expo Go, install, then restore the file.
 
-A local `npx expo run:android --variant release` build is the alternative, but on Windows it needs a
-project path with no spaces and short enough for the NDK's Ninja (this repository's
-`D:\Platforms\Mobile Apps\expense-tracker` is not), plus a JDK and the Android SDK on `PATH`.
-
 - [ ] EAS `preview` APK built and downloaded.
-- [ ] APK installed as `com.suffice.money` (not Expo Go) on a clean device or emulator.
+- [ ] APK or internal-testing install runs as `com.taylancetech.suffice` on a clean device or emulator.
 
 ## 1. Build and code
 
 - [x] `npx tsc --noEmit` — zero errors.
 - [x] `npx expo lint` — zero errors and no new warnings.
-- [x] `npx expo-doctor` — all checks pass.
-- [x] Jest suite green.
-- [x] Production dependency set resolves; no new runtime dependency added for P7.
-- [x] Expo SDK 58 configuration valid; `ios/` and `android/` remain generated.
-- [x] Typed routes compile with every existing route.
-- [x] `eas.json` has `development`, `preview` and `production` profiles.
-- [x] Web export completes and a headless Chrome boot reaches onboarding with SQLite and Geist loaded.
-- [ ] Native iOS and Android bundles build on EAS.
-- [ ] EAS project linked (`eas init`) and `extra.eas.projectId` present.
-- [ ] Production build succeeds for iOS and Android.
-- [ ] Preview build installs on a clean device.
-- [ ] No console errors during the clean-device walkthrough.
+- [x] `npx expo-doctor` — 20/20 checks pass.
+- [x] Jest suite green — 31 suites, 230 tests.
+- [x] SDK 58 package versions aligned (`npx expo install --fix`); unused packages removed.
+- [x] Expo SDK 58 targets Android 16 (API 36) — meets Play's target API level requirement.
+- [x] `eas.json` production profile produces an Android App Bundle and auto-increments version code.
+- [x] `android.allowBackup` is `false`.
+- [x] Unneeded permissions blocked in `app.json`: `USE_EXACT_ALARM`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`; `SCHEDULE_EXACT_ALARM` omitted (`expo-notifications` merges `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`).
+- [x] Dev-only `dev-data` route redirects in release builds; dev status card is debug-only.
+- [x] No network calls in `src/`.
+- [ ] Production AAB built on EAS.
+- [ ] No errors during the clean-device walkthrough on Android.
 
 ## 2. Identity and assets
 
-- [x] User-facing name is **Suffice** in the app, lock screen, About and store copy.
-- [x] iOS bundle identifier and Android package set to `com.suffice.money` (placeholder namespace).
-- [x] 1024 × 1024 opaque app icon, no transparency.
-- [x] Android adaptive foreground and monochrome icon, with `#121317` background.
-- [x] Splash mark and `#121317` launch background.
-- [x] Web favicon.
-- [x] Asset generator committed at `scripts/generate-brand-assets.py`.
-- [ ] `suffice.money` registered and the name cleared for store use and trademark.
+- [x] User-facing name is **Suffice** in the app, lock screen, About and store copy (`Taylance Tech`).
+- [x] Android package set to `com.taylancetech.suffice` (reverse-DNS for `taylancetech.com`).
+- [x] 1024 × 1024 opaque app icon; adaptive foreground, monochrome icon, notification small icon, and `#0B0C10` background matching `BrandMark`.
+- [x] Splash mark and `#0B0C10` launch background.
+- [x] Play store icon 512 × 512: `store/assets/play-icon-512.png`.
+- [x] Play feature graphic 1024 × 500: `store/assets/play-feature-graphic.png` (generated with Urbanist + BrandMark).
+- [x] Brand & store asset generators updated (`scripts/generate-brand-assets.py`, `scripts/generate-store-assets.py`).
+- [ ] Name **Suffice** trademark-cleared before public store rollout.
 - [ ] Icon and splash reviewed on a physical home screen and in both OS icon shapes.
-- [ ] Store screenshots captured from the shipped build (not the design mockups).
+- [ ] Phone screenshots captured from the shipped build, at least two, 1080 × 1920 or taller.
 
-## 3. Accessibility and visual matrix
+## 3. Core behavior on a clean device
 
-- [x] Money is announced with its currency name rather than a bare ISO string.
-- [x] Transaction-row accessibility labels include formatted, signed amounts.
-- [x] Add-sheet amount input is capped at 1.3× so the fixed hero sizing cannot overflow.
-- [x] Add-sheet chips, name field, place field and details card can grow with text.
-- [x] Add-sheet chips and date-picker targets have expanded hit areas.
-- [x] Activity rows use `minHeight` instead of a clipping fixed height.
-- [x] Reduce-motion handling covers tab, sheet modal presentation, chart and snackbar motion.
-- [x] JPY fields use `number-pad`/no decimal key in the add sheet, onboarding budget and budget editor.
-- [x] Currency matrix tests cover USD (2), JPY (0), KWD (3) and CHF (letter symbol).
-- [ ] VoiceOver: add flow including item name, category, account, date and Save.
-- [ ] TalkBack: the same add flow, including native number pad behavior.
-- [ ] 200% text scale sweep on iOS and Android, light and dark.
-- [ ] Dark-mode contrast sweep on a real OLED screen.
-- [ ] Reduce-motion and reduce-transparency sweep on both platforms.
-
-## 4. Core behavior on a clean device
-
-- [ ] Fresh install → onboarding → first transaction → budget → export.
-- [ ] Airplane mode from first launch; add, edit, delete and budget still work.
+- [ ] Fresh install → onboarding → first transaction (and transaction/transfer fees) → budget → export.
+- [ ] Airplane mode from first launch; add, edit, delete, budget and reports still work.
 - [ ] Launch and resume never show a keyboard or the add sheet.
 - [ ] A three-month-old recurring rule posts each missed occurrence exactly once.
 - [ ] Notification permission grant and denial both leave a usable Bills due card.
-- [ ] Face ID / Touch ID / fingerprint and “Use device passcode” fallback work.
+- [ ] Month-end report notification and Reports screen work; PDF share sheet opens.
+- [ ] Debts totals stay in each currency.
+- [ ] Fingerprint / face / device passcode lock works (and share sheet / restore file picker does not falsely lock the app).
 - [ ] CSV opens in a spreadsheet with correct signs and decimals.
 - [ ] JSON backup restores on a second clean device with identical totals.
 - [ ] Delete all data requires `DELETE`, clears rows and leaves a usable app.
+- [ ] TalkBack sweep of the add flow and main tabs.
 
-## 5. Store package
+## 4. Play store package
 
-- [x] Listing copy and character counts drafted in `store/listing.md`.
+- [x] Listing copy, character counts and console answers drafted in `store/listing.md`.
 - [x] Privacy policy source written in `store/privacy-policy.md`.
-- [x] Data-safety answers prepared.
-- [x] Screenshot scene list and capture plan prepared.
-- [ ] Privacy policy published at a public HTTPS URL.
-- [ ] Support URL and monitored contact address published.
-- [ ] App Store record, bundle ID and build uploaded.
-- [ ] Google Play record, package and internal-track build uploaded.
-- [ ] Store review notes pasted from `store/listing.md`.
-- [ ] Age rating, category and pricing confirmed in both consoles.
+- [x] Data-safety and content-rating answers prepared.
+- [x] Screenshot scene list and capture commands prepared.
+- [x] Play store icon and feature graphic generated.
+- [x] Play launch guide written in `store/play-launch.md`.
+- [ ] Privacy policy published at a public HTTPS URL (e.g. `https://taylancetech.com/suffice/privacy`).
+- [ ] `support@taylancetech.com` confirmed active and monitored for store & privacy inquiries.
+- [ ] Google Play Console account created and verified.
+- [ ] App created in Play Console; AAB uploaded to internal testing.
+- [ ] Closed test completed if the account is a personal account created after 13 Nov 2023
+      (12 testers, 14 continuous days) and production access approved.
+- [ ] App content forms complete (privacy, app access, ads, content rating, target audience,
+      data safety, financial features declaration).
+- [ ] Store listing complete with screenshots, icon and feature graphic.
+- [ ] Production release reviewed and rolled out.
 
-## 6. Decision and go/no-go
+## 5. Decision and go/no-go
 
-Crash reporting: **no third-party SDK in v1** (ADR-016). The app has a local error boundary and
-Expo/OS logs only. Revisit only after launch evidence and a new privacy review.
+Crash reporting: **no third-party SDK** (ADR-016). The app has a local error boundary and Expo/OS
+logs only. Revisit only after launch evidence and a new privacy review.
 
-The release is **not go** until every device and store item above is checked. The repository is
-code-complete for P7, but the P7 gate in `blueprints/08-work-phases.md` requires hardware and store
-accounts.
+The release is **not go** until the device and console items above are checked. The repository is
+code-complete for Play; the remaining items need hardware, accounts and public URLs.

@@ -94,7 +94,8 @@ export default function TransactionDetailScreen() {
             .then(() => {
               notifyLedgerChanged();
               haptics.success();
-              router.back();
+              if (router.canGoBack()) router.back();
+              else router.replace("/(tabs)/overview");
               showUndo({
                 message: "Transaction deleted",
                 onUndo: async () => {
@@ -138,7 +139,15 @@ export default function TransactionDetailScreen() {
             <Text style={[theme.text.body, { color: theme.colors.textSecondary, textAlign: "center" }]}>
               It may have been deleted. Your other entries are untouched.
             </Text>
-            <Button label="Back" variant="ghost" size="sm" onPress={() => router.back()} />
+            <Button
+              label="Back"
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace("/(tabs)/overview");
+              }}
+            />
           </View>
         </SafeAreaView>
       </View>

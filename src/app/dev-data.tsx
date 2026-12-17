@@ -1,4 +1,5 @@
 import { isRunningInExpoGo } from "expo";
+import { Redirect } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
@@ -51,6 +52,12 @@ const EMPTY: Snapshot = {
  * re-run as a no-op, and that 12 months of fixtures can be generated for perf work.
  */
 export default function DevDataScreen() {
+  // The route file ships in every bundle, so release builds must refuse it.
+  if (!__DEV__) return <Redirect href="/" />;
+  return <DevDataScreenContent />;
+}
+
+function DevDataScreenContent() {
   const { theme } = useTheme();
   const db: Db = useSQLiteContext();
   const { reset } = useOnboarding();

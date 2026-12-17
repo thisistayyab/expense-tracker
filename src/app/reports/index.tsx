@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Linking,
   Platform,
   ScrollView,
@@ -18,6 +19,7 @@ import {
   Card,
   EmptyState,
   Money,
+  ScreenBackground,
   SectionHeader,
   TactilePressable,
 } from "../../components/ui";
@@ -89,9 +91,13 @@ export default function ReportsScreen() {
   useEffect(() => {
     const unsubLedger = subscribeLedgerChanged(() => void load());
     const unsubReset = subscribeLedgerReset(() => void load());
+    const subApp = AppState.addEventListener("change", (state) => {
+      if (state === "active") void load();
+    });
     return () => {
       unsubLedger();
       unsubReset();
+      subApp.remove();
     };
   }, [load]);
 
@@ -145,6 +151,7 @@ export default function ReportsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <ScreenBackground />
       <SafeAreaView edges={["left", "right"]} style={{ flex: 1 }}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"

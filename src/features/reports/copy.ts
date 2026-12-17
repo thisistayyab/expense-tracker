@@ -11,11 +11,11 @@ import type { ReportPermission } from "./notifications";
  */
 
 export function reportTimingPhrase(exact: ExactAlarmState): string {
-  return exact === "granted" ? "at 08:00 on the 1st" : "on the 1st";
+  return exact === "denied" ? "on the 1st" : "at 08:00 on the 1st";
 }
 
 function lateDeliveryNote(exact: ExactAlarmState): string {
-  return exact === "granted" ? "" : " Android may deliver it a little later.";
+  return exact === "denied" ? " Android may deliver it a little later." : "";
 }
 
 export type ReminderRowCopy = { title: string; body: string };

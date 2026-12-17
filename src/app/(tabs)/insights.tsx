@@ -22,6 +22,7 @@ import { PeriodControl } from "../../features/insights/PeriodControl";
 import { TrendChart } from "../../features/insights/TrendChart";
 import { useInsights } from "../../features/insights/useInsights";
 import { ReportsEntryCard } from "../../features/reports/ReportsEntryCard";
+import { useAppLock } from "../../features/security/AppLockProvider";
 import { exportCsv } from "../../features/settings/dataIO";
 import type { Db } from "../../lib/db/types";
 import type { BreakdownRow, InsightPeriod } from "../../lib/domain/insights";
@@ -33,6 +34,7 @@ import { FONT_FAMILIES, useTheme } from "../../lib/theme";
 export default function InsightsScreen() {
   const { theme } = useTheme();
   const db: Db = useSQLiteContext();
+  const { runWithLockSuspended } = useAppLock();
   const insets = useSafeAreaInsets();
   const [period, setPeriod] = useState<InsightPeriod>("month");
   const [exporting, setExporting] = useState(false);
@@ -87,7 +89,7 @@ export default function InsightsScreen() {
     exportingRef.current = true;
     setExporting(true);
     try {
-      const result = await exportCsv(db);
+      const result = await runWithLockSuspended(() => exportCsv(db));
       if (!result.shared) {
         appAlert("CSV saved", result.uri);
       }

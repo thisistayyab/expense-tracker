@@ -9,6 +9,7 @@ import { haptics } from "../../lib/haptics";
 import { useOnboarding } from "../../lib/onboarding";
 import { useTheme } from "../../lib/theme";
 import { cancelReminders } from "../recurring/reminders";
+import { clearExportCache } from "./dataIO";
 
 /**
  * Typed confirmation for the one irreversible action (09 flow 8). Nothing happens
@@ -45,6 +46,7 @@ export function DeleteAllSheet({
     try {
       await resetAllData(db);
       await cancelReminders();
+      clearExportCache();
       await reload();
       haptics.error();
       setTyped("");

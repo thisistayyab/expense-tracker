@@ -1,3 +1,4 @@
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Appearance, Pressable, ScrollView, StyleSheet, Text } from "react-native";
@@ -21,6 +22,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[ErrorBoundary]", error, info.componentStack);
+    void SplashScreen.hideAsync().catch(() => {});
   }
 
   private reset = () => this.setState({ error: null });

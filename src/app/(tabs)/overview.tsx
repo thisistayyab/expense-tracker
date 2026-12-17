@@ -28,6 +28,7 @@ import { DebtSummaryCard } from "../../features/debts/DebtSummaryCard";
 import { BillsDueCard } from "../../features/recurring/BillsDueCard";
 import { requestReportPermissionOnce } from "../../features/reports/permissionPrompt";
 import { ReportReadyCard } from "../../features/reports/ReportReadyCard";
+import { useAppLock } from "../../features/security/AppLockProvider";
 import { listAccounts } from "../../lib/db/repos/accounts";
 import { listCategories } from "../../lib/db/repos/categories";
 import { getAllSettings, SETTING_KEYS } from "../../lib/db/repos/settings";
@@ -124,6 +125,7 @@ export default function OverviewScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const db: Db = useSQLiteContext();
+  const { locked } = useAppLock();
   const [today, setToday] = useState(() => toIsoDate(new Date()));
   const [monthOffset, setMonthOffset] = useState(0);
   const { data, loading, error, refresh } = useBudgetPlan({ monthOffset });
@@ -180,9 +182,10 @@ export default function OverviewScreen() {
     }, [refresh, refreshAnalytics]),
   );
 
-  // One OS permission request on the first visit, once the shell is up and past
-  // setup. The system dialog itself is the consent step — no in-app pre-prompt.
+  // One OS permission request on the first visit, once the shell is up and unlocked.
+  // The system dialog itself is the consent step — no in-app pre-prompt.
   useEffect(() => {
+    if (locked) return;
     const timer = setTimeout(() => {
       void requestReportPermissionOnce(db).catch((cause: unknown) => {
         // A silent failure here is indistinguishable from "the app never asks".
@@ -190,7 +193,7 @@ export default function OverviewScreen() {
       });
     }, 900);
     return () => clearTimeout(timer);
-  }, [db]);
+  }, [db, locked]);
 
   useEffect(() => {
     if (!data) return;

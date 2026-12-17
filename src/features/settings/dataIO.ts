@@ -22,6 +22,10 @@ export type ExportResult = {
   uri: string;
 };
 
+const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+const CACHE_EXPORT_PATTERN =
+  /^(?:suffice-\d+\.csv|suffice-backup-\d+\.json|suffice-statement-\d{4}-\d{2}\.pdf|expense-tracker-\d+\.csv|expense-tracker-backup-\d+\.json)$/;
+
 function stamp(): string {
   return toIsoDate(new Date()).replace(/-/g, "");
 }
@@ -56,7 +60,7 @@ async function writeAndShare(
 /** Every transaction, all currencies, signed amounts, Excel-safe BOM. */
 export async function exportCsv(db: Db): Promise<ExportResult> {
   const rows = await listTransactionsForExport(db);
-  const fileName = `expense-tracker-${stamp()}.csv`;
+  const fileName = `suffice-${stamp()}.csv`;
   const result = await writeAndShare(
     fileName,
     transactionsToCsv(rows),
@@ -77,7 +81,7 @@ export async function exportBackup(db: Db, appVersion: string): Promise<ExportRe
     exportedAt: new Date().toISOString(),
     tables: await dumpDatabase(db),
   };
-  const fileName = `expense-tracker-backup-${stamp()}.json`;
+  const fileName = `suffice-backup-${stamp()}.json`;
   const result = await writeAndShare(
     fileName,
     `${JSON.stringify(payload, null, 2)}\n`,
@@ -100,10 +104,37 @@ export async function readBackupFile(): Promise<{ name: string; text: string } |
   const asset = result.assets[0];
   if (!asset) return null;
 
+  if (typeof asset.size === "number" && asset.size > MAX_BACKUP_BYTES) {
+    throw new Error("That file is too large to be a Suffice backup (limit 25 MB).");
+  }
+
   if (Platform.OS === "web" && asset.file) {
+    if (asset.file.size > MAX_BACKUP_BYTES) {
+      throw new Error("That file is too large to be a Suffice backup (limit 25 MB).");
+    }
     return { name: asset.name, text: await asset.file.text() };
   }
 
   const file = new File(asset.uri);
-  return { name: asset.name, text: await file.text() };
+  try {
+    return { name: asset.name, text: await file.text() };
+  } finally {
+    try {
+      if (file.exists) file.delete();
+    } catch {}
+  }
+}
+
+/** Remove unencrypted CSV, JSON backup, and statement PDF files left in the cache. */
+export function clearExportCache(): void {
+  if (Platform.OS === "web") return;
+  try {
+    for (const entry of Paths.cache.list()) {
+      if (entry instanceof File && CACHE_EXPORT_PATTERN.test(entry.name)) {
+        try {
+          entry.delete();
+        } catch {}
+      }
+    }
+  } catch {}
 }

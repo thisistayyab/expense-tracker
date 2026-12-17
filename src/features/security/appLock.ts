@@ -3,12 +3,30 @@ import { Platform } from "react-native";
 
 export type LockCapability = {
   available: boolean;
-  /** "Face ID", "Touch ID", "Fingerprint", "Device passcode" or a reason. */
+  /** "Face ID", "Face unlock", "Fingerprint", "Device passcode" or a reason. */
   label: string;
   reason: string | null;
 };
 
 export type UnlockResult = { success: boolean; error?: string };
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  user_cancel: "Cancelled. Unlock when you are ready.",
+  system_cancel: "Verification was interrupted. Try again.",
+  app_cancel: "Verification was cancelled. Try again.",
+  lockout: "Too many failed attempts. Wait a moment or use your device passcode.",
+  timeout: "Verification timed out. Try again.",
+  not_available: "Biometric verification is not available on this device right now.",
+  not_enrolled: "No face or fingerprint is set up on this device.",
+  passcode_not_set: "No device screen lock is set up on this device.",
+  authentication_failed: "Could not verify you. Try again.",
+};
+
+/** Translate native local-authentication error codes into plain copy. */
+export function formatAuthError(code?: string): string {
+  if (!code) return "Could not verify. Try again.";
+  return AUTH_ERROR_MESSAGES[code] ?? `Could not verify: ${code.replace(/_/g, " ")}`;
+}
 
 /**
  * The lock is only offered when the device can actually verify someone. A phone
@@ -41,7 +59,11 @@ export async function getLockCapability(): Promise<LockCapability> {
     }
 
     if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
-      return { available: true, label: "Face ID", reason: null };
+      return {
+        available: true,
+        label: Platform.OS === "ios" ? "Face ID" : "Face unlock",
+        reason: null,
+      };
     }
     if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
       return { available: true, label: "Fingerprint", reason: null };

@@ -220,6 +220,7 @@ export function AlertHost() {
       visible={current !== null}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="none"
       onRequestClose={handleDismiss}
     >

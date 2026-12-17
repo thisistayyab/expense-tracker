@@ -33,6 +33,7 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
   const [capability, setCapability] = useState<LockCapability | null>(null);
   const enabledRef = useRef(false);
   const authenticatingRef = useRef(false);
+  const suspendedCountRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +66,9 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
         void getLockCapability().then(setCapability);
         return;
       }
-      if (!enabledRef.current || authenticatingRef.current) return;
+      if (!enabledRef.current || authenticatingRef.current || suspendedCountRef.current > 0) {
+        return;
+      }
       if (state === "inactive") {
         setObscured(true);
       } else if (state === "background") {
@@ -135,9 +138,36 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
     setObscured(false);
   }, [db]);
 
+  const runWithLockSuspended = useCallback(async <T,>(task: () => Promise<T>): Promise<T> => {
+    suspendedCountRef.current += 1;
+    try {
+      return await task();
+    } finally {
+      suspendedCountRef.current = Math.max(0, suspendedCountRef.current - 1);
+      if (
+        suspendedCountRef.current === 0 &&
+        enabledRef.current &&
+        AppState.currentState === "background"
+      ) {
+        setObscured(false);
+        setLocked(true);
+      }
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ enabled, locked, capability, enable, disable, unlock, turnOffUnavailable, refresh }),
-    [enabled, locked, capability, enable, disable, unlock, turnOffUnavailable, refresh],
+    () => ({
+      enabled,
+      locked,
+      capability,
+      enable,
+      disable,
+      unlock,
+      turnOffUnavailable,
+      refresh,
+      runWithLockSuspended,
+    }),
+    [enabled, locked, capability, enable, disable, unlock, turnOffUnavailable, refresh, runWithLockSuspended],
   );
 
   const modalVisible = locked || obscured;
@@ -167,6 +197,7 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
           transparent={false}
           presentationStyle="overFullScreen"
           statusBarTranslucent
+          navigationBarTranslucent
           animationType="none"
           onRequestClose={() => {}}
         >

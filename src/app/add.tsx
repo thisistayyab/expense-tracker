@@ -48,6 +48,11 @@ export default function AddScreen() {
     };
   }, [db, id]);
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/overview");
+  };
+
   if (existing === undefined) return null;
 
   if (id && existing === null) {
@@ -65,7 +70,7 @@ export default function AddScreen() {
           >
             It may have been deleted before you opened it.
           </Text>
-          <Button label="Back" variant="ghost" size="sm" onPress={() => router.back()} />
+          <Button label="Back" variant="ghost" size="sm" onPress={goBack} />
         </View>
       </View>
     );
@@ -79,7 +84,7 @@ export default function AddScreen() {
         type === "expense" || type === "income" || type === "transfer" ? type : undefined
       }
       initialAccountId={id ? undefined : accountId}
-      onClose={() => router.back()}
+      onClose={goBack}
       onSaved={async (transaction, isNew, persisted) => {
         if (isNew && persisted) {
           try {
@@ -90,7 +95,7 @@ export default function AddScreen() {
           haptics.success();
         }
         notifyLedgerChanged();
-        router.back();
+        goBack();
         if (isNew) {
           showUndo({
             message: SAVED_MESSAGE[transaction.type],

@@ -8,7 +8,7 @@ import { useTheme } from "../../lib/theme";
 const SECTIONS: { title: string; body: string }[] = [
   {
     title: "Stays on this device",
-    body: "Transactions, accounts, budgets, recurring rules and settings are stored in the app's local SQLite database. There is no account, no server and no analytics SDK.",
+    body: "Transactions, accounts, categories, budgets, debts, recurring rules, monthly reports and settings are stored in the app's local SQLite database. There is no account, no server and no analytics or crash-reporting SDK.",
   },
   {
     title: "No network calls",
@@ -16,15 +16,19 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "You control exports",
-    body: "CSV and JSON files are written to the app's cache and handed to the system share sheet only when you choose Export or Backup. Where they go next is your choice.",
+    body: "CSV exports, JSON backups and statement PDFs are written to the app's cache and handed to the system share sheet only when you ask. Exported files are not encrypted by Suffice, so store them somewhere you trust.",
+  },
+  {
+    title: "Notifications",
+    body: "Bill reminders and month-end report notifications are scheduled locally on this device with no server. Report notifications carry no amounts, and denying permission leaves all in-app screens working.",
+  },
+  {
+    title: "App lock and backups",
+    body: "App lock uses your device's fingerprint, face or passcode and never stores your credentials, though it does not encrypt the SQLite database. Android cloud backup is disabled for this app.",
   },
   {
     title: "Deleting data",
-    body: "Delete all data removes every row on this device after you type DELETE. Uninstalling the app also removes its database. Export a backup first if you may want it later.",
-  },
-  {
-    title: "App lock",
-    body: "If you enable app lock, verification is performed by your device's biometric or passcode system. The app never receives or stores your fingerprint, face data or passcode.",
+    body: "Delete all data removes all financial records, clears cached exports and resets your starter library after you type DELETE, while keeping region, currency and theme settings. Uninstalling removes the database. Contact: support@taylancetech.com.",
   },
 ];
 

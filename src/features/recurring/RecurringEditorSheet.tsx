@@ -101,7 +101,9 @@ export function RecurringEditorSheet({
   const [startDate, setStartDate] = useState(rule?.startDate ?? today);
   const [endDate, setEndDate] = useState<string | null>(rule?.endDate ?? null);
   const [autoPost, setAutoPost] = useState(rule?.autoPost ?? false);
-  const [remindOn, setRemindOn] = useState((rule?.remindDays ?? 0) > 0);
+  const [remindOn, setRemindOn] = useState(
+    (rule?.remindDays ?? 0) > 0 && rule?.type !== "income",
+  );
   const [remindDaysText, setRemindDaysText] = useState(
     String(rule?.remindDays && rule.remindDays > 0 ? rule.remindDays : 3),
   );
@@ -138,7 +140,7 @@ export function RecurringEditorSheet({
     setStartDate(rule?.startDate ?? freshToday);
     setEndDate(rule?.endDate ?? null);
     setAutoPost(rule?.autoPost ?? false);
-    setRemindOn((rule?.remindDays ?? 0) > 0);
+    setRemindOn((rule?.remindDays ?? 0) > 0 && rule?.type !== "income");
     setRemindDaysText(String(rule?.remindDays && rule.remindDays > 0 ? rule.remindDays : 3));
     setPicker(null);
     setLoading(true);
@@ -235,8 +237,11 @@ export function RecurringEditorSheet({
     haptics.selection();
     setType(next);
     setCategoryId(null);
-    // Income has no fee to deduct; clearing avoids a fee silently applying later.
-    if (next === "income") setFeeText("");
+    // Income has no fee or bill reminder; clear both so neither silently applies later.
+    if (next === "income") {
+      setFeeText("");
+      setRemindOn(false);
+    }
   };
 
   const save = async () => {
@@ -288,7 +293,7 @@ export function RecurringEditorSheet({
     }
 
     let remindDays = 0;
-    if (remindOn) {
+    if (type !== "income" && remindOn) {
       const parsedRemind = remindDaysText.trim() ? Math.trunc(Number(remindDaysText)) : 3;
       if (!Number.isFinite(parsedRemind) || parsedRemind < 1 || parsedRemind > 60) {
         setError("Reminder lead time must be between 1 and 60 days.");
@@ -766,68 +771,72 @@ export function RecurringEditorSheet({
               accessibilityLabel="Post automatically"
             />
           </View>
-          <View
-            style={{
-              minHeight: 56,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: theme.colors.border,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[theme.text.body, { color: theme.colors.textPrimary }]}>
-                Remind me
-              </Text>
-              <Text style={[theme.text.caption, { color: theme.colors.textSecondary }]}>
-                A notification at 9:00, before the bill.
-              </Text>
-            </View>
-            <Switch
-              value={remindOn}
-              onValueChange={setRemindOn}
-              disabled={saving}
-              trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
-              thumbColor={theme.colors.surface}
-              accessibilityLabel="Remind me"
-            />
-          </View>
-          {remindOn ? (
-            <View
-              style={{
-                minHeight: 52,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: theme.colors.border,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
-              <Text style={[theme.text.body, { color: theme.colors.textPrimary, flex: 1 }]}>
-                Days before
-              </Text>
-              <TextInput
-                value={remindDaysText}
-                onChangeText={(value) => setRemindDaysText(value.replace(/\D/g, "").slice(0, 2))}
-                keyboardType="number-pad"
-                editable={!saving}
-                accessibilityLabel="Days before the bill"
-                style={[
-                  theme.text.body,
-                  {
-                    color: theme.colors.textSecondary,
-                    width: 52,
-                    textAlign: "right",
-                    fontVariant: ["tabular-nums"],
-                  },
-                ]}
-              />
-            </View>
+          {type === "expense" ? (
+            <>
+              <View
+                style={{
+                  minHeight: 56,
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: theme.colors.border,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[theme.text.body, { color: theme.colors.textPrimary }]}>
+                    Remind me
+                  </Text>
+                  <Text style={[theme.text.caption, { color: theme.colors.textSecondary }]}>
+                    A local reminder before the bill is due.
+                  </Text>
+                </View>
+                <Switch
+                  value={remindOn}
+                  onValueChange={setRemindOn}
+                  disabled={saving}
+                  trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
+                  thumbColor={theme.colors.surface}
+                  accessibilityLabel="Remind me"
+                />
+              </View>
+              {remindOn ? (
+                <View
+                  style={{
+                    minHeight: 52,
+                    paddingHorizontal: 16,
+                    paddingVertical: 10,
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: theme.colors.border,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <Text style={[theme.text.body, { color: theme.colors.textPrimary, flex: 1 }]}>
+                    Days before
+                  </Text>
+                  <TextInput
+                    value={remindDaysText}
+                    onChangeText={(value) => setRemindDaysText(value.replace(/\D/g, "").slice(0, 2))}
+                    keyboardType="number-pad"
+                    editable={!saving}
+                    accessibilityLabel="Days before the bill"
+                    style={[
+                      theme.text.body,
+                      {
+                        color: theme.colors.textSecondary,
+                        width: 52,
+                        textAlign: "right",
+                        fontVariant: ["tabular-nums"],
+                      },
+                    ]}
+                  />
+                </View>
+              ) : null}
+            </>
           ) : null}
         </View>
 

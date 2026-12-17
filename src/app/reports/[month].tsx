@@ -3,10 +3,11 @@ import { useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Card, EmptyState } from "../../components/ui";
+import { Button, Card, EmptyState, ScreenBackground } from "../../components/ui";
 import { canExportReportPdf, saveReportPdf } from "../../features/reports/exportReport";
 import { statementPeriod } from "../../features/reports/statementHtml";
 import { useMonthlyReport } from "../../features/reports/useMonthlyReport";
+import { useAppLock } from "../../features/security/AppLockProvider";
 import { monthDelta, type MonthDelta } from "../../lib/domain/insights";
 import {
   isMonthKey,
@@ -31,6 +32,7 @@ export default function MonthlyReportScreen() {
   const params = useLocalSearchParams<{ month?: string }>();
   const month = typeof params.month === "string" ? params.month : "";
   const { data, loading, error, missing, refresh } = useMonthlyReport(month);
+  const { runWithLockSuspended } = useAppLock();
   const [preparing, setPreparing] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfNote, setPdfNote] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export default function MonthlyReportScreen() {
     setPdfError(null);
     setPdfNote(null);
     try {
-      const result = await saveReportPdf(data);
+      const result = await runWithLockSuspended(() => saveReportPdf(data));
       if (!result.shared) setPdfNote(`${result.fileName} is saved on this device.`);
     } catch (cause) {
       setPdfError(
@@ -54,6 +56,7 @@ export default function MonthlyReportScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <ScreenBackground />
       <Stack.Screen options={{ title: data?.label ?? reportMonthLabel(month) }} />
       <SafeAreaView edges={["left", "right"]} style={{ flex: 1 }}>
         <ScrollView

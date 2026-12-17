@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { appAlert, AppIcon, Button, Glass, ScreenBackground } from "../../components/ui";
 import { iosEnter } from "../../lib/motion";
 import { useTheme } from "../../lib/theme";
+import { formatAuthError } from "./appLock";
 import { useAppLock } from "./appLockContext";
 
 /**
@@ -24,17 +25,18 @@ export function LockScreen({ veilOnly = false }: { veilOnly?: boolean }) {
     setError(null);
     const result = await unlock();
     if (!result.success) {
-      setError(
-        result.error === "user_cancel"
-          ? "Cancelled. Unlock when you are ready."
-          : `Could not verify: ${result.error ?? "try again"}`,
-      );
+      setError(formatAuthError(result.error));
     }
     setBusy(false);
   }, [unlock]);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", setAppState);
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      setAppState(nextState);
+      if (nextState !== "active") {
+        attempted.current = false;
+      }
+    });
     return () => subscription.remove();
   }, []);
 

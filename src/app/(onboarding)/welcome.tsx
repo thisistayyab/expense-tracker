@@ -1,5 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -84,6 +85,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: COVER_BG }}>
+      <StatusBar style="light" />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <LinearGradient
           colors={["#101218", "#0B0C10", "#090A0D"]}

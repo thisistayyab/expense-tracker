@@ -1,8 +1,8 @@
 # Suffice — A Complete Guide to the Application
 
 **Document type:** Technical and product overview  
-**Application version:** 1.0.0 (launch preparation)  
-**Date:** 13 November 2026  
+**Application version:** 1.0.1 (Google Play launch preparation, Taylance Tech)  
+**Date:** 17 December 2026  
 **Primary audience:** developers, reviewers, and readers who want to understand how the app works
 
 ---
@@ -58,8 +58,8 @@ It deliberately excludes bank connections, user accounts, cloud synchronisation,
 | --- | --- |
 | Name | **Suffice**, pronounced *suh-FYSE* (/səˈfaɪs/); from the verb meaning "to be enough" |
 | Product type | Local-first personal expense tracker |
-| Platforms | iOS and Android; a web build exists for development and review |
-| Framework | Expo SDK 58 with React Native 0.88.1 and React 19.3.0 |
+| Platforms | iOS and Android (`com.taylancetech.suffice`); a single-page web build (`web.output: "single"`) exists for development and review |
+| Framework | Expo SDK 58 with React Native 0.88.2 and React 19.3.0 |
 | Language | TypeScript, strict mode |
 | Storage | SQLite on the device, using `expo-sqlite` |
 | Navigation | Expo Router with file-based routes |
@@ -67,10 +67,10 @@ It deliberately excludes bank connections, user accounts, cloud synchronisation,
 | Network required | No |
 | Bank connection | No |
 | Analytics or crash SDK | None |
-| Price model | Free, with no in-app purchases in version 1.0 |
+| Price model | Free, with no in-app purchases in v1.0.1 |
 | Primary currency rule | One active currency at a time; no conversion |
 
-The repository keeps the technical name `expense-tracker` for the slug, `expensetracker` for the URL scheme, and `expense-tracker.db` for the database file. Only the user-facing name is Suffice. This separation avoids unnecessary migrations and keeps internal identifiers stable.
+The repository keeps the technical name `expense-tracker` for the Expo slug and `expense-tracker.db` for the database file while using `suffice` for the URL scheme and `com.taylancetech.suffice` for the Android package and iOS bundle identifier. Keeping the SQLite filename and backup format identifier stable avoids unnecessary migrations for existing development data.
 
 ---
 
@@ -194,12 +194,12 @@ App lock uses the device's own biometric or passcode authentication. It reduces 
 | Concern | Technology | Reason for the choice |
 | --- | --- | --- |
 | Application framework | Expo SDK 58 | Managed native configuration, consistent builds, and access to native modules |
-| UI runtime | React Native 0.88.1, React 19.3.0 | Cross-platform native rendering from one codebase |
+| UI runtime | React Native 0.88.2, React 19.3.0 | Cross-platform native rendering from one codebase |
 | Language | TypeScript, strict | Compile-time detection of type errors |
 | Routing | Expo Router 58 | File-based routes, typed routes, modal and tab navigation |
 | Database | `expo-sqlite` | Local relational storage with transactions and indexes |
 | Region detection | `expo-localization` | Device region, currency, and locale defaults |
-| Typography | Geist variable font via `expo-font` | Legible figures and consistent design |
+| Typography | Urbanist (`@expo-google-fonts/urbanist`) via `expo-font` | Geometric tabular figures and legible dark/light hierarchy |
 | Interface | Opaque system surfaces with translucent navigation | iOS-style grouped lists, large titles and capsule controls |
 | Charts | `react-native-svg` | Small, purpose-built chart components without a chart dependency |
 | Notifications | `expo-notifications` | Local scheduling only |
@@ -271,7 +271,7 @@ A write follows the same path in reverse. After a mutation, the affected hook re
 ### 5.5 Startup sequence
 
 1. The native splash screen remains visible.
-2. The Geist font loads. The splash is held until the font is ready, preventing a visible font swap.
+2. The Urbanist font loads. The splash is held until the font is ready, preventing a visible font swap.
 3. The database opens, and two pragmas are applied: write-ahead logging and foreign-key enforcement.
 4. Migrations run from the database's recorded schema version to the latest version.
 5. Settings load, including country, currency, locale, theme, and onboarding state. Missing values are resolved from the device and persisted.
@@ -337,7 +337,7 @@ Budget periods and monthly reports use `local_date`, not `occurred_at`. This pre
 
 ### 6.4 Tables
 
-The schema is at version 3. The principal tables are:
+The schema is at version 7 (adds transaction/recurring fees, debts tracking, and closed-month report lifecycle tracking on top of the initial tables). The principal tables are:
 
 | Table | Purpose |
 | --- | --- |
@@ -470,7 +470,7 @@ At the time of writing, the repository passes:
 | --- | --- |
 | TypeScript (`tsc --noEmit`) | 0 errors |
 | Lint (`expo lint`) | 0 errors |
-| Jest | 23 suites, 165 tests passing |
+| Jest | 31 suites, 230 tests passing |
 | Expo Doctor | 20 of 20 checks |
 | Expo export (all platforms) | Completes successfully |
 | JavaScript bundles for iOS and Android | Both produced |
@@ -570,7 +570,7 @@ These commands require an Expo account and, for iOS distribution, an Apple Devel
 
 The project distinguishes between a complete code package and a completed release. The code package includes the identity, icon and splash assets, store identifiers, listing copy, privacy policy, EAS profiles, accessibility work, and the release checklist.
 
-The release gate is not yet met. Outstanding items include physical-device accessibility testing, notification and biometric verification, a clean-device install and restore test, store screenshots, an EAS project link, production builds, an internal-track upload, and public privacy and support URLs. The domain `suffice.money` was unregistered when checked, but the name and namespace still require reservation and trademark clearance.
+The release gate is not yet met. Outstanding items include physical-device accessibility testing, notification and biometric verification, a clean-device install and restore test, store screenshots, production builds, an internal-track upload, publishing the HTTPS privacy policy on `taylancetech.com`, and confirming trademark clearance for **Suffice**.
 
 ---
 
@@ -584,7 +584,8 @@ The release gate is not yet met. Outstanding items include physical-device acces
 | Native bundles for iOS and Android | Produced by `expo export` |
 | Physical-device testing | Not performed in this environment |
 | Store screenshots | Not captured |
-| EAS project link and production builds | Not configured |
+| EAS project link | Configured (`projectId` in `app.json`) |
+| Production EAS builds | Pending |
 | Store submission | Not performed |
 | Domain and trademark clearance | Pending |
 

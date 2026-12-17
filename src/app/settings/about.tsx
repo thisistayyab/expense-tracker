@@ -9,7 +9,7 @@ import { useTheme } from "../../lib/theme";
 export default function AboutScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const version = Constants.expoConfig?.version ?? "1.0.0";
+  const version = Constants.expoConfig?.version ?? "1.0.1";
 
   return (
     <View style={{ flex: 1 }}>
@@ -41,13 +41,13 @@ export default function AboutScreen() {
         <SectionHeader title="How it works" />
         <Card variant="glass" style={{ gap: 10 }}>
           <Text style={[theme.text.body, { color: theme.colors.textSecondary }]}>
-            Every transaction, budget and recurring rule is stored in a local SQLite database on this
-            device. Amounts are integers in each currency’s minor unit, and currencies are never
-            converted or merged.
+            Transactions, accounts, categories, budgets, debts, fees, recurring rules and monthly
+            report metadata live in a local SQLite database on this device. Amounts are integers in
+            each currency’s minor unit, and currencies are never converted or merged.
           </Text>
           <Text style={[theme.text.body, { color: theme.colors.textSecondary }]}>
-            The app makes no network calls. Backups and CSV exports are written locally and shared
-            only through the system share sheet, when you ask for them.
+            The app makes no network calls. CSV exports, JSON backups and statement PDFs are
+            written locally and shared only through the system share sheet, when you ask for them.
           </Text>
         </Card>
 
@@ -57,8 +57,8 @@ export default function AboutScreen() {
             Urbanist
           </Text>
           <Text style={[theme.text.caption, { color: theme.colors.textSecondary }]}>
-            Typeface by Vercel, licensed under the SIL Open Font License 1.1. The licence ships in
-            assets/fonts/OFL.txt.
+            Typeface by Corey Hu (The Urbanist Project Authors), licensed under the SIL Open Font
+            License 1.1.
           </Text>
         </Card>
 
@@ -77,7 +77,7 @@ export default function AboutScreen() {
             { color: theme.colors.textTertiary, textAlign: "center", marginTop: 20 },
           ]}
         >
-          Suffice {version} · works offline
+          Suffice {version} · Published by Taylance Tech · works offline
         </Text>
         </ScrollView>
       </SafeAreaView>

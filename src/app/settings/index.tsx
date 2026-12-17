@@ -87,7 +87,7 @@ export default function SettingsScreen() {
 
   const country = getCountry(data.country);
   const currency = getCurrency(data.currency);
-  const version = Constants.expoConfig?.version ?? "1.0.0";
+  const version = Constants.expoConfig?.version ?? "1.0.1";
   const appearance = data.theme === "system" ? "System" : data.theme === "dark" ? "Dark" : "Light";
 
   return (

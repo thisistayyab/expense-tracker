@@ -69,7 +69,7 @@ export default function DataScreen() {
   const insets = useSafeAreaInsets();
   const db: Db = useSQLiteContext();
   const { reload } = useOnboarding();
-  const { refresh: refreshAppLock } = useAppLock();
+  const { refresh: refreshAppLock, runWithLockSuspended } = useAppLock();
   const params = useLocalSearchParams<{ action?: string }>();
   const [activeTask, setActiveTask] = useState<"csv" | "backup" | "restore" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -99,14 +99,14 @@ export default function DataScreen() {
     setError(null);
     setMessage(null);
     try {
-      applyExport(await exportCsv(db), "CSV export");
+      applyExport(await runWithLockSuspended(() => exportCsv(db)), "CSV export");
     } catch (cause) {
       setError(String(cause));
     } finally {
       taskRef.current = false;
       setActiveTask(null);
     }
-  }, [db]);
+  }, [db, runWithLockSuspended]);
 
   const runBackup = useCallback(async () => {
     if (taskRef.current) return;
@@ -115,15 +115,15 @@ export default function DataScreen() {
     setError(null);
     setMessage(null);
     try {
-      const version = Constants.expoConfig?.version ?? "1.0.0";
-      applyExport(await exportBackup(db, version), "Backup");
+      const version = Constants.expoConfig?.version ?? "1.0.1";
+      applyExport(await runWithLockSuspended(() => exportBackup(db, version)), "Backup");
     } catch (cause) {
       setError(String(cause));
     } finally {
       taskRef.current = false;
       setActiveTask(null);
     }
-  }, [db]);
+  }, [db, runWithLockSuspended]);
 
   const runRestore = useCallback(async () => {
     if (taskRef.current) return;
@@ -132,7 +132,7 @@ export default function DataScreen() {
     setError(null);
     setMessage(null);
     try {
-      const picked = await readBackupFile();
+      const picked = await runWithLockSuspended(() => readBackupFile());
       if (!picked) return;
 
       let parsed: unknown;
@@ -161,7 +161,7 @@ export default function DataScreen() {
       taskRef.current = false;
       setActiveTask(null);
     }
-  }, []);
+  }, [runWithLockSuspended]);
 
   const applyRestore = async (mode: RestoreMode) => {
     if (!preview || previewBusy || previewBusyRef.current) return;

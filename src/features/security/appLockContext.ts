@@ -14,6 +14,8 @@ export type AppLockContextValue = {
   turnOffUnavailable: () => Promise<void>;
   /** Re-read `app_lock` after a restore replaced the settings table. */
   refresh: () => Promise<void>;
+  /** Keep App Lock from engaging while an external system share/picker activity is open. */
+  runWithLockSuspended: <T>(task: () => Promise<T>) => Promise<T>;
 };
 
 export const AppLockContext = createContext<AppLockContextValue | null>(null);

@@ -1,13 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -96,10 +90,7 @@ export default function FirstBudgetScreen() {
     <View style={{ flex: 1 }}>
       <ScreenBackground />
       <SafeAreaView edges={["top", "left", "right", "bottom"]} style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}
@@ -111,7 +102,13 @@ export default function FirstBudgetScreen() {
               {/* Back is a real control: nothing is saved yet, so there is nothing
                   to lose by returning to the region step. */}
               <TactilePressable
-                onPress={() => router.back()}
+                onPress={() => {
+                  if (router.canGoBack()) {
+                    router.back();
+                  } else {
+                    router.replace("/(onboarding)/region");
+                  }
+                }}
                 disabled={busy}
                 accessibilityRole="button"
                 accessibilityLabel="Back to region"
