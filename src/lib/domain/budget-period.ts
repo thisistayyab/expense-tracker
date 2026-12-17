@@ -13,7 +13,7 @@ import {
 /**
  * Which window a budget is measured against. Monthly and yearly are calendar
  * aligned; a weekly budget is anchored to its `budgets.start_date` (payday), not to
- * Monday. `monthOffset` walks from the current month — 0 is the current period, -1
+ * Monday. `monthOffset` walks from the current month: 0 is the current period, -1
  * the previous month and +1 the next one, so month-specific budgets can be planned
  * ahead. Callers clamp the range they allow.
  */
@@ -66,7 +66,7 @@ export function earliestMonthOffset(earliestIso: IsoDate | null, todayIso: IsoDa
   return Math.min(0, (year - todayYear) * 12 + (month - todayMonth));
 }
 
-/** The calendar month a window starts in, `YYYY-MM` — the key month budgets use. */
+/** The calendar month a window starts in, `YYYY-MM`; the key month budgets use. */
 export function windowMonth(window: PeriodWindow): string {
   return window.start.slice(0, 7);
 }
@@ -80,7 +80,7 @@ export function monthShortLabel(monthIso: string): string {
   });
 }
 
-/** "November 2026", "2026", "3 – 9 Nov 2026". */
+/** "November 2026", "2026", "Nov 3 - Nov 9". */
 export function windowLabel(period: BudgetPeriod, window: PeriodWindow): string {
   const start = fromIsoDate(window.start);
   if (period === "yearly") {
@@ -90,7 +90,7 @@ export function windowLabel(period: BudgetPeriod, window: PeriodWindow): string 
     const end = fromIsoDate(window.end);
     const short = (date: Date) =>
       date.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-    return `${short(start)} – ${short(end)}`;
+    return `${short(start)} - ${short(end)}`;
   }
   return start.toLocaleDateString(undefined, {
     month: "long",

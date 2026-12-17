@@ -12,7 +12,7 @@ import { formatMoney } from "../../lib/format/money";
  *
  * Pure on purpose: no React, no `expo-print`, no filesystem. The same report object
  * that fills the screen fills the PDF, so the paper copy and the app cannot quote
- * different totals. Amounts stay `formatMoney` strings — never re-derived here.
+ * different totals. Amounts stay `formatMoney` strings; they are never re-derived here.
  *
  * Two rules the markup must keep:
  *   1. Every user string is escaped before it reaches the document. A merchant called
@@ -43,23 +43,23 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** "1–30 November 2026" — a statement period, not a timestamp. */
+/** "1-30 November 2026": a statement period, not a timestamp. */
 export function statementPeriod(month: string): string {
   const range = reportMonthRange(month);
   const from = fromIsoDate(range.from);
   const to = fromIsoDate(range.to);
   const monthName = to.toLocaleDateString(undefined, { month: "long", timeZone: "UTC" });
-  return `${from.getUTCDate()}–${to.getUTCDate()} ${monthName} ${to.getUTCFullYear()}`;
+  return `${from.getUTCDate()}-${to.getUTCDate()} ${monthName} ${to.getUTCFullYear()}`;
 }
 
-/** "NOV 9" — the ledger gutter. */
+/** "NOV 9": the ledger gutter. */
 export function statementDate(iso: string): string {
   return fromIsoDate(iso)
     .toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })
     .toUpperCase();
 }
 
-/** Bold only the numbers, never the sentence — same emphasis rule as Insights. */
+/** Bold only the numbers, never the sentence. Same emphasis rule as Insights. */
 function emphasize(sentence: string): string {
   return sentence
     .split(/([−+\d][\d,.]*%?)/g)
@@ -264,7 +264,7 @@ export function buildStatementHtml(report: MonthlyReport): string {
     ${
       report.currencyDiffers
         ? `<p class="currency-note">${escapeHtml(
-            `${report.shortLabel} was saved in ${report.currency}. Your active currency is ${report.activeCurrency} — nothing is converted.`,
+            `${report.shortLabel} was saved in ${report.currency}. Your active currency is ${report.activeCurrency}. Nothing is converted.`,
           )}</p>`
         : ""
     }

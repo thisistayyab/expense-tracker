@@ -1,4 +1,4 @@
-# Suffice — A Complete Guide to the Application
+# Suffice: A Complete Guide to the Application
 
 **Document type:** Technical and product overview  
 **Application version:** 1.0.1 (Google Play launch preparation, Taylance Tech)  
@@ -578,7 +578,7 @@ The release gate is not yet met. Outstanding items include physical-device acces
 
 | Area | Status |
 | --- | --- |
-| Core features (P0–P6) | Implemented |
+| Core features (P0-P6) | Implemented |
 | Launch preparation code (P7) | Implemented |
 | Typecheck, lint, unit tests, Expo Doctor, web export | Passing |
 | Native bundles for iOS and Android | Produced by `expo export` |
@@ -627,17 +627,17 @@ Bank synchronisation, user accounts, cloud sync, household sharing, and natural-
 
 The repository contains the authoritative design and engineering documents:
 
-- `blueprints/00-vision.md` — problem, audience, scope, principles, and success metrics
-- `blueprints/01-architecture.md` — stack, layers, data flow, navigation, and startup
-- `blueprints/02-data-model.md` — schema, money and date rules, derived formulas, backup design
-- `blueprints/03-screens.md` — purpose, states, and acceptance criteria for every route
-- `blueprints/04-design-system.md` — tokens, typography, spacing, components, and motion
-- `blueprints/05-roadmap.md` — release scope and sequencing
-- `blueprints/06-decisions-and-risks.md` — architecture decisions, risks, and open questions
-- `blueprints/07-page-designs.md` — wireframes and layout measurements
-- `blueprints/08-work-phases.md` — phase tasks, gates, and verification evidence
-- `blueprints/09-flows.md` — end-to-end flow diagrams
-- `store/listing.md` and `store/privacy-policy.md` — store copy and public privacy policy source
-- `RELEASE_CHECKLIST.md` — verified code checks and outstanding device and store tasks
+- `blueprints/00-vision.md`: problem, audience, scope, principles, and success metrics
+- `blueprints/01-architecture.md`: stack, layers, data flow, navigation, and startup
+- `blueprints/02-data-model.md`: schema, money and date rules, derived formulas, backup design
+- `blueprints/03-screens.md`: purpose, states, and acceptance criteria for every route
+- `blueprints/04-design-system.md`: tokens, typography, spacing, components, and motion
+- `blueprints/05-roadmap.md`: release scope and sequencing
+- `blueprints/06-decisions-and-risks.md`: architecture decisions, risks, and open questions
+- `blueprints/07-page-designs.md`: wireframes and layout measurements
+- `blueprints/08-work-phases.md`: phase tasks, gates, and verification evidence
+- `blueprints/09-flows.md`: end-to-end flow diagrams
+- `store/listing.md` and `store/privacy-policy.md`: store copy and public privacy policy source
+- `RELEASE_CHECKLIST.md`: verified code checks and outstanding device and store tasks
 
 Where this guide and the blueprints differ, the blueprints and the shipped code take precedence; this document is an explanatory summary, not a second specification.

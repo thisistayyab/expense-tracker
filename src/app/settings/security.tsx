@@ -25,7 +25,7 @@ export default function SecurityScreen() {
       if (!result.success) {
         setError(
           result.error === "user_cancel"
-            ? "Cancelled — nothing changed."
+            ? "Cancelled. Nothing changed."
             : formatAuthError(result.error),
         );
       }

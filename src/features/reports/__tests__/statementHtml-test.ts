@@ -118,7 +118,7 @@ describe("buildStatementHtml", () => {
     expect(html).toContain("53%");
     expect(html).toContain("BILLS");
     expect(html).toContain("1 bill posted");
-    expect(html).toContain("editing an old entry");
+    expect(html).toContain("Editing an old entry");
   });
 
   test("omits sections the month does not have", () => {

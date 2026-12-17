@@ -232,7 +232,7 @@ export default function DataScreen() {
         >
           <Text style={[theme.text.body, { color: theme.colors.textSecondary }]}>
             Your data lives only on this device. Export a CSV for a spreadsheet, or a JSON backup
-            that can restore every table exactly — including your region and currency.
+            that can restore every table exactly, including your region and currency.
           </Text>
 
           <SectionHeader title="Export" />

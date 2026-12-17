@@ -446,7 +446,7 @@ export default function BudgetsScreen() {
                     { color: theme.colors.warning, marginTop: 10, paddingHorizontal: 4 },
                   ]}
                 >
-                  Category limits add up to more than the overall budget. That is allowed —
+                  Category limits add up to more than the overall budget. That is allowed.
                   Overview keeps measuring against the overall number.
                 </Text>
               ) : null}
@@ -645,9 +645,9 @@ export default function BudgetsScreen() {
                 ]}
               >
                 {data.period === "weekly"
-                  ? "Weekly budgets carry over — every week uses the same limit."
+                  ? "Weekly budgets carry over; every week uses the same limit."
                   : data.period === "yearly"
-                    ? "Yearly budgets carry over — they do not reset in January."
+                    ? "Yearly budgets carry over; they do not reset in January."
                     : data.monthOffset === 0
                       ? "Monthly limits carry over. Set one for a single month and only that month changes."
                       : `${data.label} uses its own limit where set; otherwise the every-month limit applies.`}

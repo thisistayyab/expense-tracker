@@ -48,7 +48,7 @@ export default function OnboardingRegionScreen() {
             intro={{
               eyebrow: "Step 2 of 3",
               title: "Where do you spend?",
-              body: "Pick the country and the money you use. Nothing is converted — each entry keeps its own currency.",
+              body: "Pick the country and the money you use. Nothing is converted; each entry keeps its own currency.",
             }}
           />
         </KeyboardAvoidingView>

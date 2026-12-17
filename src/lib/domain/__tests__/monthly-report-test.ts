@@ -185,7 +185,7 @@ describe("buildMonthlyReport", () => {
 
     expect(report.footnote[0]).toMatch(/2 transfers/);
     expect(report.footnote[1]).toMatch(/3 entries in EUR/);
-    expect(report.footnote[2]).toMatch(/editing an old entry/);
+    expect(report.footnote[2]).toMatch(/Editing an old entry/);
   });
 
   test("statement lines are signed, dated and named", () => {

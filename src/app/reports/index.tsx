@@ -184,7 +184,7 @@ export default function ReportsScreen() {
                       >
                         {notice === "failed"
                           ? "The reminder could not be scheduled on this device. The report still appears here."
-                          : "Nothing logged this month yet — the reminder starts with your first entry."}
+                          : "Nothing logged this month yet. The reminder starts with your first entry."}
                       </Text>
                     ) : null}
                   </View>

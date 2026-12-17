@@ -18,7 +18,7 @@ import { formatMoney, formatMoneySpoken } from "../../lib/format/money";
 import { useTheme } from "../../lib/theme";
 
 /**
- * The month as a statement — but a short one. The screen keeps the masthead, the
+ * The month as a statement, but a short one. The screen keeps the masthead, the
  * three summary rows and the fine print; the dated ledger, categories, budgets and
  * notes are rendered into a PDF (see `statementHtml.ts`), which is the document the
  * user actually reads, prints or sends.
@@ -131,7 +131,7 @@ export default function MonthlyReportScreen() {
                         { color: theme.colors.textTertiary, marginTop: 6 },
                       ]}
                     >
-                      {`${data.shortLabel} was saved in ${data.currency}. Your active currency is ${data.activeCurrency} — nothing is converted.`}
+                      {`${data.shortLabel} was saved in ${data.currency}. Your active currency is ${data.activeCurrency}. Nothing is converted.`}
                     </Text>
                   ) : null}
                 </View>

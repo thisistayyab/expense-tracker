@@ -1,4 +1,4 @@
-# Suffice — Release Checklist (Google Play, v1.0.1)
+# Suffice: Release Checklist (Google Play, v1.0.1)
 
 Status on 17 December 2026. `[x]` means verified in this repository or by a command run here.
 `[ ]` means it needs an installed build, a device, store accounts or a public URL that this
@@ -29,12 +29,12 @@ Settings → Data → Backup (JSON) in Expo Go, install, then restore the file.
 
 ## 1. Build and code
 
-- [x] `npx tsc --noEmit` — zero errors.
-- [x] `npx expo lint` — zero errors and no new warnings.
-- [x] `npx expo-doctor` — 20/20 checks pass.
-- [x] Jest suite green — 31 suites, 230 tests.
+- [x] `npx tsc --noEmit`: zero errors.
+- [x] `npx expo lint`: zero errors and no new warnings.
+- [x] `npx expo-doctor`: 20/20 checks pass.
+- [x] Jest suite green: 31 suites, 230 tests.
 - [x] SDK 58 package versions aligned (`npx expo install --fix`); unused packages removed.
-- [x] Expo SDK 58 targets Android 16 (API 36) — meets Play's target API level requirement.
+- [x] Expo SDK 58 targets Android 16 (API 36), meets Play's target API level requirement.
 - [x] `eas.json` production profile produces an Android App Bundle and auto-increments version code.
 - [x] `android.allowBackup` is `false`.
 - [x] Unneeded permissions blocked in `app.json`: `USE_EXACT_ALARM`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`; `SCHEDULE_EXACT_ALARM` omitted (`expo-notifications` merges `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`).

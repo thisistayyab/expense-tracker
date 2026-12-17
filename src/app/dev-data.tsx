@@ -128,7 +128,7 @@ function DevDataScreenContent() {
   const insertFixtures = () =>
     run("Insert fixtures", async () => {
       const [account] = await listAccounts(db);
-      if (!account) throw new Error("no account — restart the app to seed one");
+      if (!account) throw new Error("no account; restart the app to seed one");
       const result = await insertFixtureTransactions(db, {
         accountId: account.id,
         currency: snapshot.currency,
@@ -281,7 +281,7 @@ function DevDataScreenContent() {
               ))
             ) : (
               <Text style={[theme.text.body, { color: theme.colors.textTertiary }]}>
-                No rows yet. Insert fixtures below, then kill and relaunch the app — the count
+                No rows yet. Insert fixtures below, then kill and relaunch the app. The count
                 should survive.
               </Text>
             )}

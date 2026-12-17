@@ -320,7 +320,7 @@ export default function InsightsScreen() {
                         { color: theme.colors.textSecondary, marginTop: 10 },
                       ]}
                     >
-                      Trend unlocks after next month — it needs two months of spending to compare.
+                      Trend unlocks after next month. It needs two months of spending to compare.
                     </Text>
                   )}
                 </Card>
@@ -421,7 +421,7 @@ export default function InsightsScreen() {
                     otherCurrencies.length === 1
                       ? `in ${otherCurrencies[0].currency}`
                       : `across ${otherCurrencies.length} currencies`
-                  } ${otherTotal === 1 ? "is" : "are"} not included — nothing is converted.`}
+                  } ${otherTotal === 1 ? "is" : "are"} not included. Nothing is converted.`}
                 </Text>
               ) : null}
             </>

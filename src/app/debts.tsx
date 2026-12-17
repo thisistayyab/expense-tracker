@@ -126,7 +126,7 @@ export default function DebtsScreen() {
         >
           <Text style={[theme.text.body, { color: theme.colors.textSecondary }]}>
             Every loan, card and mortgage in one place. Totals stay in each debt&apos;s own
-            currency — nothing is converted.
+            currency. Nothing is converted.
           </Text>
 
           <View style={{ marginTop: 16 }}>
@@ -148,7 +148,7 @@ export default function DebtsScreen() {
               <EmptyState
                 icon="creditcard"
                 title="Add your first debt"
-                body="A card balance, a loan, a mortgage — add what you owe and Suffice will keep the running total."
+                body="A card balance, a loan, a mortgage: add what you owe and Suffice will keep the running total."
                 actionLabel="Add debt"
                 onAction={openNew}
               />

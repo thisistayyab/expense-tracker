@@ -46,7 +46,7 @@ function Row({
 }
 
 /**
- * "Where did this number come from" — the same inputs as `buildBudgetPlan`, printed.
+ * "Where did this number come from": the same inputs as `buildBudgetPlan`, printed.
  * The hero and this sheet share one plan object, which is what makes them agree to
  * the cent (P4 gate).
  */
@@ -118,7 +118,7 @@ export function SafeToSpendSheet({
         >
           {isCurrentPeriod
             ? "Limit minus spending and bills you haven't logged yet, divided by the days left. Only expenses count; transfers never do."
-            : "This period has finished, so there is no daily figure — what is left stays what is left."}
+            : "This period has finished, so there is no daily figure. What is left stays what is left."}
         </Text>
 
         <Button

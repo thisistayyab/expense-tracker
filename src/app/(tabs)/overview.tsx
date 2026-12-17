@@ -183,7 +183,7 @@ export default function OverviewScreen() {
   );
 
   // One OS permission request on the first visit, once the shell is up and unlocked.
-  // The system dialog itself is the consent step — no in-app pre-prompt.
+  // The system dialog itself is the consent step. There is no in-app pre-prompt.
   useEffect(() => {
     if (locked) return;
     const timer = setTimeout(() => {
@@ -580,7 +580,7 @@ export default function OverviewScreen() {
                       otherCurrencies.length === 1
                         ? otherCurrency
                         : `${otherCurrencies.length} currencies`
-                    } not included — nothing is converted.`}
+                    } not included. Nothing is converted.`}
                   </Text>
                 </TactilePressable>
               ) : plan.committedCount > 0 && data.isCurrentPeriod ? (
@@ -592,7 +592,7 @@ export default function OverviewScreen() {
                 >
                   {`Spending excludes ${plan.committedCount} ${
                     plan.committedCount === 1 ? "bill" : "bills"
-                  } you have not logged — they are set aside from safe to spend.`}
+                  } you have not logged. They are set aside from safe to spend.`}
                 </Text>
               ) : null}
 
@@ -785,7 +785,7 @@ export default function OverviewScreen() {
                 <Card style={{ marginTop: 18 }}>
                   <EmptyState
                     title="Start with one"
-                    body="Log your first expense — the price is the only required field. Everything stays on this device."
+                    body="Log your first expense. The price is the only required field. Everything stays on this device."
                     actionLabel="Log your first expense"
                     onAction={() => router.push("/add")}
                   />

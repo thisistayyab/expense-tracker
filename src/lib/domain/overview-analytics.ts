@@ -7,7 +7,7 @@ import {
 } from "./dates";
 
 /**
- * Overview analytics math — pure, no SQL and no React.
+ * Overview analytics math: pure, no SQL and no React.
  *
  * Overview follows the month the budget screen is showing. A comparison only uses
  * the same number of days as the window being read, so a half-finished November is
@@ -49,7 +49,7 @@ export type SpendBucketSpec = {
   end: string;
   /** True for the bucket that contains today. */
   isCurrent: boolean;
-  /** "1–7 Nov" — used in the chart's accessibility label. */
+  /** "1-7 Nov": used in the chart's accessibility label. */
   rangeLabel: string;
 };
 
@@ -86,7 +86,7 @@ export function spendBucketSpecs(
       end,
       isCurrent: todayIso >= cursor && todayIso <= end,
       rangeLabel:
-        startDay === endDay ? `${startDay} ${month}` : `${startDay}–${endDay} ${month}`,
+        startDay === endDay ? `${startDay} ${month}` : `${startDay}-${endDay} ${month}`,
     });
 
     cursor = addDays(end, 1);

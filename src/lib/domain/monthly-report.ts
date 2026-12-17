@@ -9,12 +9,12 @@ import {
 } from "./insights";
 
 /**
- * Automatic monthly reports — pure composition, no SQL and no React.
+ * Automatic monthly reports: pure composition, no SQL and no React.
  *
  * Two rules shape every function here:
  *   1. A report is derived from the ledger, never snapshotted (ADR-017). Nothing
  *      in this module is stored; it is recomputed from rows the caller queried.
- *   2. A report is written in one currency — the month's own majority currency.
+ *   2. A report is written in one currency: the month's own majority currency.
  *      Other currencies are counted in the footnote and never converted.
  */
 
@@ -214,7 +214,7 @@ export function buildMonthlyReport(input: MonthlyReportInput): MonthlyReport {
       key: "average",
       label: "Average per spend day",
       value:
-        spendDays > 0 ? formatMoney(Math.round(input.spentMinor / spendDays), currency) : "—",
+        spendDays > 0 ? formatMoney(Math.round(input.spentMinor / spendDays), currency) : "-",
     },
     {
       key: "fees",
@@ -258,10 +258,10 @@ export function buildMonthlyReport(input: MonthlyReportInput): MonthlyReport {
     footnote.push(
       `${otherTotal} ${otherTotal === 1 ? "entry" : "entries"} in ${names} ${
         otherTotal === 1 ? "is" : "are"
-      } not included — nothing is converted.`,
+      } not included. Nothing is converted.`,
     );
   }
-  footnote.push("Calculated from your entries — editing an old entry updates this report.");
+  footnote.push("Calculated from your entries. Editing an old entry updates this report.");
 
   return {
     month,
@@ -292,7 +292,7 @@ export function buildMonthlyReport(input: MonthlyReportInput): MonthlyReport {
 
 /**
  * The statement body: one line per reportable row, oldest first. Amounts are signed
- * so the list sums to the month's net change — the same income − spent the summary
+ * so the list sums to the month's net change, the same income − spent the summary
  * shows. Within a day the ledger's own order is kept.
  */
 export function buildReportStatement(entries: readonly StatementEntry[]): ReportStatement {
@@ -370,7 +370,7 @@ export type NarrativeInput = {
 
 /**
  * Deterministic closing note: at most three sentences, in priority order. Every
- * sentence is built from a number already on the screen — no advice, no model, no
+ * sentence is built from a number already on the screen: no advice, no model, no
  * exclamation marks. A quiet month is allowed to say nothing.
  */
 export function buildReportNarrative(input: NarrativeInput): string[] {
@@ -414,7 +414,7 @@ export function buildReportNarrative(input: NarrativeInput): string[] {
 
   if (input.namedShare >= NAMED_SHARE_THRESHOLD) {
     sentences.push(
-      `${Math.round(input.namedShare * 100)}% of your expenses had a name — that is what makes this readable.`,
+      `${Math.round(input.namedShare * 100)}% of your expenses had a name. That is what makes this readable.`,
     );
   }
 
