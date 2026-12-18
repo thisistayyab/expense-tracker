@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppIcon, Card, ScreenBackground, SectionHeader } from "../../components/ui";
+import { AppIcon, AppSwitch, Card, ScreenBackground, SectionHeader } from "../../components/ui";
 import { formatAuthError } from "../../features/security/appLock";
 import { useAppLock } from "../../features/security/AppLockProvider";
 import { useTheme } from "../../lib/theme";
@@ -88,12 +88,10 @@ export default function SecurityScreen() {
             {busy || enabled === null ? (
               <ActivityIndicator color={theme.colors.accent} />
             ) : (
-              <Switch
+              <AppSwitch
                 value={Boolean(enabled)}
                 onValueChange={(value) => void toggle(value)}
                 disabled={unavailable || busy}
-                trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
-                thumbColor={theme.colors.surface}
                 accessibilityLabel="App lock"
               />
             )}

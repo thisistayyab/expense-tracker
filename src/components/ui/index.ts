@@ -6,6 +6,7 @@ export {
   type AppAlertOptions,
 } from "./AppAlert";
 export { AppIcon, type AppIconName, type AppIconProps } from "./AppIcon";
+export { AppSwitch } from "./AppSwitch";
 export { BrandMark, type BrandMarkProps } from "./BrandMark";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { Card, type CardProps } from "./Card";

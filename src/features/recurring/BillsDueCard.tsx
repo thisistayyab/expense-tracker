@@ -122,7 +122,8 @@ export function BillsDueCard({ currency }: { currency: string }) {
       await refreshReminders(db);
       await load();
     } catch (cause) {
-      appAlert("Not posted", String(cause));
+      if (__DEV__) console.warn("[recurring] post failed", cause);
+      appAlert("Not posted", "This occurrence could not be added to Activity. Please try again.");
     } finally {
       busyRef.current = false;
       setBusy(false);

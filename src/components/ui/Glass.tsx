@@ -44,9 +44,9 @@ const BLUR_INTENSITY: Record<GlassTone, number> = {
 };
 
 const ANDROID_BLUR_INTENSITY: Record<GlassTone, number> = {
-  thin: 28,
-  regular: 42,
-  thick: 60,
+  thin: 60,
+  regular: 85,
+  thick: 100,
 };
 
 /**
@@ -93,8 +93,10 @@ export function Glass({
     );
   }
 
+  // Android blur is weaker than iOS glass, so the tint must carry most of the
+  // opacity. A 34% tint let scrolling content show through nav labels.
   const androidGlassTint =
-    theme.scheme === "dark" ? "rgba(24, 27, 36, 0.34)" : "rgba(255, 255, 255, 0.42)";
+    theme.scheme === "dark" ? "rgba(24, 27, 36, 0.86)" : "rgba(255, 255, 255, 0.88)";
   const androidFallbackBg = blurTarget
     ? theme.colors.tabBar
     : tone === "thin"
@@ -142,7 +144,7 @@ export function Glass({
             pointerEvents="none"
             blurTarget={androidBlurred ? blurTarget : undefined}
             blurMethod={androidBlurred ? "dimezisBlurViewSdk31Plus" : undefined}
-            blurReductionFactor={androidBlurred ? 3.5 : undefined}
+            blurReductionFactor={androidBlurred ? 1.6 : undefined}
             tint={
               androidBlurred
                 ? theme.scheme === "dark"

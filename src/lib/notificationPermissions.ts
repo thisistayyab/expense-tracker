@@ -40,13 +40,23 @@ export function mapNotificationPermission(
   return "undetermined";
 }
 
-/** Android 13 will not show the permission prompt until a channel exists. */
+/**
+ * Best effort: some Android builds throw a native NullPointerException from
+ * setNotificationChannelAsync (expo/expo#53907). A missing channel must never
+ * fail the form save or show a raw native error; callers keep working without it.
+ */
 export async function ensureNotificationChannel(
   channelId: string,
   channel: Notifications.NotificationChannelInput,
-): Promise<void> {
-  if (Platform.OS !== "android") return;
-  await Notifications.setNotificationChannelAsync(channelId, channel);
+): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  try {
+    await Notifications.setNotificationChannelAsync(channelId, channel);
+    return true;
+  } catch (cause) {
+    if (__DEV__) console.warn("[notifications] channel setup failed", cause);
+    return false;
+  }
 }
 
 /**

@@ -38,7 +38,7 @@ export type ReportScheduleOutcome =
       reason: "web" | "disabled" | "no-permission" | "empty-month" | "past-boundary" | "failed";
     };
 
-function ensureChannel(): Promise<void> {
+function ensureChannel(): Promise<boolean> {
   return ensureNotificationChannel(REPORTS_CHANNEL_ID, {
     name: "Monthly reports",
     description: "One notification when a month's report is ready.",

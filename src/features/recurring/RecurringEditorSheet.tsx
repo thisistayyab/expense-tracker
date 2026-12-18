@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
   Keyboard,
+  Linking,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -13,6 +13,7 @@ import {
 
 import {
   appAlert,
+  AppSwitch,
   Button,
   ChoiceChip,
   DatePickerSheet,
@@ -244,39 +245,48 @@ export function RecurringEditorSheet({
     }
   };
 
+  const fail = (message: string) => {
+    setError(message);
+    appAlert("Check the details", message);
+  };
+
   const save = async () => {
     if (savingRef.current || saving) return;
     const amountMinor = amountText ? parseMoneyInput(amountText, currency) : null;
 
+    if (!itemName.trim()) {
+      fail("Add a name for this recurring rule.");
+      return;
+    }
     if (!amountMinor || amountMinor <= 0) {
-      setError("Enter an amount greater than zero.");
+      fail("Enter an amount greater than zero.");
       return;
     }
     if (!accountId) {
-      setError("Choose an account in this currency.");
+      fail("Choose an account in this currency.");
       return;
     }
     const feeMinor = feeText.trim() ? parseMoneyInput(feeText, currency) : 0;
     if (feeMinor === null) {
-      setError("Enter a valid fee, or leave it blank.");
+      fail("Enter a valid fee, or leave it blank.");
       return;
     }
     if (feeMinor > 0 && type === "income") {
-      setError("Income cannot carry a fee.");
+      fail("Income cannot carry a fee.");
       return;
     }
     if (!isIsoDate(startDate)) {
-      setError("Choose a valid start date.");
+      fail("Choose a valid start date.");
       return;
     }
     if (endDate && (!isIsoDate(endDate) || endDate < startDate)) {
-      setError("End date must be on or after the start date.");
+      fail("End date must be on or after the start date.");
       return;
     }
 
     const parsedInterval = intervalText.trim() ? Math.trunc(Number(intervalText)) : 1;
     if (!Number.isFinite(parsedInterval) || parsedInterval < 1 || parsedInterval > 999) {
-      setError("Repeat interval must be between 1 and 999.");
+      fail("Repeat interval must be between 1 and 999.");
       return;
     }
 
@@ -286,7 +296,7 @@ export function RecurringEditorSheet({
         ? Math.trunc(Number(dayText))
         : Number(startDate.slice(8, 10));
       if (!Number.isFinite(parsedDay) || parsedDay < 1 || parsedDay > 31) {
-        setError("Day of month must be between 1 and 31.");
+        fail("Day of month must be between 1 and 31.");
         return;
       }
       dayOfMonth = parsedDay;
@@ -296,7 +306,7 @@ export function RecurringEditorSheet({
     if (type !== "income" && remindOn) {
       const parsedRemind = remindDaysText.trim() ? Math.trunc(Number(remindDaysText)) : 3;
       if (!Number.isFinite(parsedRemind) || parsedRemind < 1 || parsedRemind > 60) {
-        setError("Reminder lead time must be between 1 and 60 days.");
+        fail("Reminder lead time must be between 1 and 60 days.");
         return;
       }
       remindDays = parsedRemind;
@@ -360,20 +370,32 @@ export function RecurringEditorSheet({
         await processDueRecurring(db);
       }
 
+      let remindersBlocked = false;
       if (remindOn) {
         const permission = await requestReminderPermission();
-        if (permission === "granted") await refreshReminders(db);
-      } else {
-        await refreshReminders(db);
+        remindersBlocked = permission !== "granted";
       }
+      await refreshReminders(db);
 
       notifyLedgerChanged();
       haptics.success();
       savingRef.current = false;
       onSaved();
+      if (remindersBlocked) {
+        appAlert(
+          "Rule saved without reminders",
+          "Notifications are off, so this rule will not send a reminder. You can allow notifications in system settings.",
+          [
+            { text: "OK", style: "cancel" },
+            { text: "Open settings", onPress: () => void Linking.openSettings() },
+          ],
+        );
+      }
     } catch (cause) {
       haptics.error();
-      setError(`Not saved: ${String(cause)}`);
+      if (__DEV__) console.warn("[recurring] save failed", cause);
+      setError("Your rule could not be saved. Please try again.");
+      appAlert("Not saved", "Your recurring rule could not be saved. Please check the details and try again.");
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -404,7 +426,9 @@ export function RecurringEditorSheet({
                 onSaved();
               })
               .catch((cause: unknown) => {
-                setError(`Not deleted: ${String(cause)}`);
+                if (__DEV__) console.warn("[recurring] delete failed", cause);
+                setError("The rule could not be deleted. Please try again.");
+                appAlert("Not deleted", "The recurring rule could not be deleted. Please try again.");
               })
               .finally(() => {
                 savingRef.current = false;
@@ -762,12 +786,10 @@ export function RecurringEditorSheet({
                 Posts missed occurrences once, on the next open.
               </Text>
             </View>
-            <Switch
+            <AppSwitch
               value={autoPost}
               onValueChange={setAutoPost}
               disabled={saving}
-              trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
-              thumbColor={theme.colors.surface}
               accessibilityLabel="Post automatically"
             />
           </View>
@@ -793,12 +815,10 @@ export function RecurringEditorSheet({
                     A local reminder before the bill is due.
                   </Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={remindOn}
                   onValueChange={setRemindOn}
                   disabled={saving}
-                  trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
-                  thumbColor={theme.colors.surface}
                   accessibilityLabel="Remind me"
                 />
               </View>

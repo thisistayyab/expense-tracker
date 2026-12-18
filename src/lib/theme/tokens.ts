@@ -70,6 +70,9 @@ export type ColorTokens = {
   insightFrom: string;
   insightTo: string;
   sheet: string;
+  /** Switch chrome that stays visible on themed surfaces */
+  switchTrackOff: string;
+  switchThumb: string;
 };
 
 export type ToneName = "iris" | "mint" | "amber" | "coral" | "sky" | "slate";
@@ -134,6 +137,8 @@ const lightColors: ColorTokens = {
   insightFrom: "#F5F8FD",
   insightTo: "#F5F8FD",
   sheet: "#F9FAFC",
+  switchTrackOff: "#C5CBD8",
+  switchThumb: "#FFFFFF",
 };
 
 const darkColors: ColorTokens = {
@@ -194,6 +199,8 @@ const darkColors: ColorTokens = {
   insightFrom: "#161A24",
   insightTo: "#161A24",
   sheet: "#15171F",
+  switchTrackOff: "#454B5C",
+  switchThumb: "#F4F5F8",
 };
 
 const lightTones: Record<ToneName, Tone> = {

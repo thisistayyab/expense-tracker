@@ -6,7 +6,6 @@ import {
   AppState,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from "react-native";
@@ -14,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import {
   appAlert,
+  AppSwitch,
   Button,
   Card,
   EmptyState,
@@ -91,7 +91,8 @@ export default function RecurringScreen() {
       setLoading(true);
       load()
         .catch((cause: unknown) => {
-          if (!cancelled) setError(`Could not load recurring rules: ${String(cause)}`);
+          if (__DEV__) console.warn("[recurring] load failed", cause);
+          if (!cancelled) setError("Could not load your recurring rules. Reopen this screen to try again.");
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -130,7 +131,9 @@ export default function RecurringScreen() {
       notifyLedgerChanged();
       haptics.selection();
     } catch (cause) {
-      setError(`Could not change the rule: ${String(cause)}`);
+      if (__DEV__) console.warn("[recurring] toggle failed", cause);
+      setError("Could not change the rule. Please try again.");
+      appAlert("Not changed", "The recurring rule could not be changed. Please try again.");
     } finally {
       busyRef.current = false;
       setBusyId(null);
@@ -153,7 +156,8 @@ export default function RecurringScreen() {
       await refreshReminders(db);
       await load();
     } catch (cause) {
-      appAlert("Not posted", String(cause));
+      if (__DEV__) console.warn("[recurring] post failed", cause);
+      appAlert("Not posted", "This occurrence could not be added to Activity. Please try again.");
     } finally {
       busyRef.current = false;
       setBusyId(null);
@@ -219,12 +223,10 @@ export default function RecurringScreen() {
               ) : null}
             </View>
           </TactilePressable>
-          <Switch
+          <AppSwitch
             value={rule.isActive}
             onValueChange={(value) => void toggle(rule, value)}
             disabled={anyBusy}
-            trackColor={{ false: theme.colors.surfaceSunken, true: theme.colors.accent }}
-            thumbColor={theme.colors.surface}
             accessibilityLabel={`${rule.isActive ? "Pause" : "Resume"} ${rule.itemName ?? "rule"}`}
           />
         </View>

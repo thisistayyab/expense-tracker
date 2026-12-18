@@ -29,8 +29,7 @@ if (Platform.OS !== "web") {
   });
 }
 
-function ensureChannel(): Promise<void> {
-  // The channel must exist before the Android 13 prompt can appear.
+function ensureChannel(): Promise<boolean> {
   return ensureNotificationChannel(BILLS_CHANNEL_ID, {
     name: "Bill reminders",
     importance: AndroidImportance.HIGH,
@@ -50,10 +49,14 @@ export async function getReminderPermission(): Promise<ReminderPermission> {
 export async function requestReminderPermission(): Promise<ReminderPermission> {
   if (Platform.OS === "web") return "unavailable";
   try {
+    // Ask first: on Android 13+ the dialog does not need a channel, and channel
+    // setup can fail on some builds (expo/expo#53907).
+    let permission = mapNotificationPermission(await Notifications.getPermissionsAsync());
+    if (permission !== "granted") {
+      permission = mapNotificationPermission(await Notifications.requestPermissionsAsync());
+    }
     await ensureChannel();
-    const current = await Notifications.getPermissionsAsync();
-    if (mapNotificationPermission(current) === "granted") return "granted";
-    return mapNotificationPermission(await Notifications.requestPermissionsAsync());
+    return permission;
   } catch {
     return "unavailable";
   }
