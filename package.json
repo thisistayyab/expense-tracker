@@ -1,6 +1,29 @@
 {
   "name": "expense-tracker",
   "version": "1.0.1",
+  "description": "Suffice: a private, offline expense tracker for Android, iOS and web. No account, no bank connection, no analytics and no cloud.",
+  "keywords": [
+    "expense-tracker",
+    "budget",
+    "personal-finance",
+    "offline",
+    "privacy",
+    "local-first",
+    "react-native",
+    "expo",
+    "android",
+    "ios"
+  ],
+  "homepage": "https://github.com/thisistayyab/Suffice#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thisistayyab/Suffice.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thisistayyab/Suffice/issues"
+  },
+  "author": "Tayyab Aslam (Taylance Tech)",
+  "license": "UNLICENSED",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/urbanist": "^0.4.2",
